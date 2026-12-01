@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/git_state"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
+        android:textAppearance="?attr/textAppearanceBody1" />
+
+    <!-- Sem repositório -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_init"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/git_init" />
+
+    <!-- Com repositório -->
+    <LinearLayout
+        android:id="@+id/repo_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/commit_message"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="@string/git_commit_hint"
+                android:importantForAutofill="no"
+                android:inputType="textCapSentences" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_commit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/git_commit" />
+        </LinearLayout>
+
+        <GridLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="3">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_status"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_columnWeight="1"
+                android:layout_marginEnd="4dp"
+                android:text="@string/git_status" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_log"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_columnWeight="1"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:text="@string/git_log" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_remote"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_columnWeight="1"
+                android:layout_marginStart="4dp"
+                android:text="@string/git_remote" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_pull"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_columnSpan="1"
+                android:layout_columnWeight="1"
+                android:layout_marginEnd="4dp"
+                android:text="@string/git_pull" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_push"
+                android:layout_width="0dp"
+                android:layout_columnSpan="2"
+                android:layout_columnWeight="2"
+                android:layout_marginStart="4dp"
+                android:text="@string/git_push" />
+        </GridLayout>
+    </LinearLayout>
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
+        android:visibility="invisible" />
+
+    <ScrollView
+        android:id="@+id/output_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_weight="1"
+        android:background="?attr/pdBg"
+        android:padding="8dp">
+
+        <TextView
+            android:id="@+id/output"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:textColor="?attr/pdText"
+            android:textIsSelectable="true"
+            android:textSize="12sp" />
+    </ScrollView>
+</LinearLayout>

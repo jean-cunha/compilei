@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cores do tema (roxo, verde ou claro). -->
+    <attr name="pdBg" format="color" />
+    <attr name="pdSurface" format="color" />
+    <attr name="pdSurface2" format="color" />
+    <attr name="pdBorder" format="color" />
+    <attr name="pdSelected" format="color" />
+    <attr name="pdAccent" format="color" />
+    <attr name="pdAccentLight" format="color" />
+    <attr name="pdOnAccent" format="color" />
+    <attr name="pdText" format="color" />
+    <attr name="pdMuted" format="color" />
+    <attr name="pdFolder" format="color" />
+    <attr name="pdFolderOther" format="color" />
+    <attr name="pdJava" format="color" />
+    <attr name="pdOk" format="color" />
+    <attr name="pdError" format="color" />
+</resources>

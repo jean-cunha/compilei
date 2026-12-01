@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="db_title">Banco de dados</string>
+    <string name="db_server">Servidor MariaDB (compatível com MySQL)</string>
+    <string name="db_stopped">Parado</string>
+    <string name="db_starting">Ligando…</string>
+    <string name="db_running">Ligado em 127.0.0.1:3306</string>
+    <string name="db_start">Ligar</string>
+    <string name="db_stop">Desligar</string>
+    <string name="db_connect">Como conectar</string>
+    <string name="db_connect_help">Servidor local (MariaDB)\n• Servidor: 127.0.0.1\n• Porta: 3306\n• Usuário: app\n• Senha: app\n• Banco: teste\n\nJava (precisa do driver, veja \"Adicionar driver ao projeto\")\n• MariaDB: jdbc:mariadb://127.0.0.1:3306/teste\n• SQLite: jdbc:sqlite:dados.db\n\nPython\n• MariaDB: no terminal, apk add py3-pymysql. No código: pymysql.connect(host=\"127.0.0.1\", user=\"app\", password=\"app\", database=\"teste\")\n• SQLite: já vem com o Python (import sqlite3)\n\nNode\n• Na pasta do projeto, rode npm install mysql2\n\nBanco na nuvem\nOs programas do Linux têm internet. Use o host, a porta, o usuário e a senha que o provedor der (MySQL, PostgreSQL etc.) no lugar de 127.0.0.1. O app não guarda nada na nuvem.</string>
+    <string name="db_log">Ver registro</string>
+    <string name="db_source_mariadb">MariaDB (servidor local)</string>
+    <string name="db_source_new_sqlite">Novo arquivo SQLite…</string>
+    <string name="db_new_sqlite_hint">dados.db</string>
+    <string name="db_run">Executar</string>
+    <string name="db_stop_query">Parar</string>
+    <string name="db_history">Histórico</string>
+    <string name="db_clear">Limpar</string>
+    <plurals name="db_rows">
+        <item quantity="one">%d linha</item>
+        <item quantity="other">%d linhas</item>
+    </plurals>
+    <string name="db_affected">Feito. Linhas afetadas: %1$d</string>
+    <string name="db_no_rows">Nenhuma linha</string>
+    <string name="db_truncated">Mostrando as primeiras 500 linhas.</string>
+    <string name="db_start_first">Ligue o servidor antes.</string>
+    <string name="db_failed">O servidor não ligou. Veja o registro.</string>
+    <string name="db_add_driver">Adicionar driver ao projeto</string>
+    <string name="db_driver_mariadb">MariaDB/MySQL (JDBC)</string>
+    <string name="db_driver_sqlite">SQLite (JDBC)</string>
+    <string name="db_driver_added">Driver salvo em lib/%1$s. O Executar já usa os .jar de lib/.</string>
+    <string name="db_downloading">Baixando o driver…</string>
+</resources>

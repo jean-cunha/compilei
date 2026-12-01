@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Explorador de arquivos -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/files_header"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingEnd="6dp">
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_new_folder"
+            app:tint="?attr/pdText" />
+
+        <TextView
+            android:id="@+id/files_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:text="@string/files"
+            android:textColor="?attr/pdText"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/files_toggle"
+            style="@style/Widget.Linha.IconButton"
+            android:contentDescription="@string/files_toggle"
+            android:src="@drawable/ic_chevron_down" />
+
+        <ImageButton
+            android:id="@+id/files_add"
+            style="@style/Widget.Linha.IconButton"
+            android:contentDescription="@string/new_file_title"
+            android:src="@drawable/ic_add" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/pdBorder" />
+
+    <ListView
+        android:id="@+id/file_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="@null"
+        android:paddingStart="8dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="8dp"
+        android:clipToPadding="false" />
+
+    <LinearLayout
+        android:id="@+id/files_buttons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="10dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_new_package"
+            style="@style/Widget.Linha.PanelButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:text="@string/new_folder"
+            app:icon="@drawable/ic_new_folder" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_new_class"
+            style="@style/Widget.Linha.PanelButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="@string/new_file"
+            app:icon="@drawable/ic_new_file" />
+    </LinearLayout>
+</LinearLayout>

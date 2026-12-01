@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="term_title">Terminal</string>
+    <string name="term_title_project">Terminal: %1$s</string>
+    <string name="term_copy_all">Copiar tudo</string>
+    <string name="term_paste">Colar</string>
+    <string name="term_open_link">Abrir link</string>
+    <string name="term_no_links">Nenhum link na tela.</string>
+    <string name="term_tools">Instalar vim, nano, htop e bash</string>
+    <string name="term_sessions">Sessões abertas</string>
+    <string name="term_end">Encerrar sessão</string>
+    <string name="term_end_confirm">Encerrar esta sessão? O que estiver rodando nela para.</string>
+    <string name="term_finished">Sessão encerrada (código %1$d)</string>
+    <string name="term_restart">Abrir de novo</string>
+    <string name="term_still_running">O terminal continua aberto. Para fechar: ⋮ → Encerrar sessão, ou digite exit.</string>
+    <string name="term_copied">Copiado</string>
+
+    <!-- Textos da seleção da biblioteca do terminal (mesmos nomes, em português) -->
+    <string name="copy_text">Copiar</string>
+    <string name="paste_text">Colar</string>
+    <string name="text_selection_more">Mais</string>
+
+    <string name="ai_title">Assistentes de IA</string>
+    <string name="ai_install">Instalar</string>
+    <string name="ai_open">Abrir</string>
+    <string name="ai_remove">Remover</string>
+    <string name="ai_installed">Instalado</string>
+    <string name="ai_not_installed">Não instalado</string>
+    <string name="ai_remove_confirm">Remover %1$s? O login e as conversas guardadas ficam.</string>
+    <string name="ai_key">Chave de API</string>
+    <string name="ai_key_help">Opcional. Cole a chave (%1$s). Fica só neste celular, na pasta privada do app.</string>
+    <string name="ai_key_saved">Chave salva.</string>
+    <string name="ai_key_removed">Chave removida.</string>
+    <string name="ai_project">Abre na pasta do projeto %1$s. O que ele mudar aparece no editor.</string>
+    <string name="ai_desc_claude">Claude Code, da Anthropic. Entre com a assinatura digitando /login, ou use uma chave de API.</string>
+    <string name="ai_desc_gemini">Gemini CLI, do Google. Entre com a conta Google ou use uma chave. Tem uso grátis.</string>
+    <string name="ai_desc_codex">Codex, da OpenAI. Entre com a conta do ChatGPT (código no navegador) ou use uma chave.</string>
+    <string name="ai_desc_opencode">OpenCode, de código aberto. Funciona com vários provedores, inclusive modelos grátis.</string>
+    <string name="ai_size_claude">cerca de 180 MB</string>
+    <string name="ai_size_node">cerca de 60 MB com o Node.js</string>
+    <string name="screen_mode_touchpad">Touchpad</string>
+    <string name="screen_mode_direct">Toque direto</string>
+</resources>

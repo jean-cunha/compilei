@@ -1,0 +1,207 @@
+<resources>
+    <string name="app_name">Compilei</string>
+
+    <!-- Comuns -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Apagar</string>
+
+    <!-- Instalação do ambiente -->
+    <string name="setup_title">Preparar o ambiente</string>
+    <string name="setup_info">Na primeira vez, o Compilei baixa um Linux (Alpine) e o Java (OpenJDK 17): cerca de 100 MB. Use Wi‑Fi se puder. Depois disso tudo funciona sem internet.</string>
+    <string name="setup_button">Preparar ambiente</string>
+    <string name="setup_retry">Tentar de novo</string>
+
+    <!-- Projetos -->
+    <string name="projects_title">Projetos</string>
+    <string name="projects_empty">Nenhum projeto ainda.\nToque em \"Novo projeto\" para começar.\n\nSegure o dedo num projeto para apagá-lo.</string>
+    <string name="project_new">Novo projeto</string>
+    <string name="project_name_hint">MeuPrograma</string>
+    <string name="project_delete_confirm">Apagar o projeto \"%1$s\" e todos os arquivos dele? Não dá para desfazer.</string>
+
+    <!-- Editor -->
+    <string name="editor_no_file">Nenhum arquivo aberto.\nAbra um em Arquivos.</string>
+    <string name="action_files">Arquivos</string>
+    <string name="action_run">Executar</string>
+    <string name="action_stop">Parar</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_console">Console</string>
+    <string name="action_projects">Todos os projetos</string>
+    <string name="stop_first">Pare o programa antes de trocar de projeto.</string>
+    <string name="more">Mais opções</string>
+    <string name="close">Fechar</string>
+    <string name="search_hint">Buscar no arquivo</string>
+    <string name="search_prev">Anterior</string>
+    <string name="search_next">Próximo</string>
+    <string name="search_count">%1$d de %2$d</string>
+    <string name="search_total">%1$d no arquivo</string>
+    <string name="search_none">0 de 0</string>
+    <string name="files">Arquivos</string>
+    <string name="files_toggle">Recolher ou expandir</string>
+    <string name="new_folder">Nova pasta</string>
+    <string name="new_file">Novo arquivo</string>
+    <string name="status_ok">Sem problemas</string>
+    <string name="status_running">Executando…</string>
+    <string name="status_failed">Falhou ao compilar</string>
+    <plurals name="status_errors">
+        <item quantity="one">%d erro</item>
+        <item quantity="other">%d erros</item>
+    </plurals>
+    <string name="cursor_pos">Ln %1$d, Col %2$d</string>
+    <string name="language_text">Texto</string>
+    <string name="nav_files">Arquivos</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_git">Git</string>
+    <string name="nav_settings">Config.</string>
+    <string name="settings_title">Configurações</string>
+    <string name="settings_font">Tamanho da letra: %1$d</string>
+    <string name="settings_memory">Memória dos programas: %1$d MB</string>
+    <string name="font_title">Tamanho da letra do editor</string>
+    <string name="screen_fit">Tela inteira</string>
+    <string name="action_close_tab">Fechar aba</string>
+    <string name="action_memory">Memória dos programas</string>
+    <string name="new_file_title">Novo arquivo</string>
+    <string name="new_file_hint">main.py, Main.java ou util.Calculadora</string>
+    <string name="file_not_text">Este arquivo é binário ou passa de 1 MB: não dá para abrir no editor.</string>
+    <string name="project_language">Linguagem do projeto</string>
+    <string name="rename">Renomear</string>
+    <string name="rename_hint">NovoNome</string>
+    <string name="file_delete_confirm">Apagar \"%1$s\"? Não dá para desfazer.</string>
+    <string name="saved">Salvo</string>
+    <string name="no_main">Nada para executar. Abra um arquivo .py, .c, .cpp, .js, .go, .lua, .sh ou .html, ou uma classe Java com \"public static void main\".</string>
+
+    <!-- Console -->
+    <string name="console">Console</string>
+    <string name="console_running">Console: rodando</string>
+    <string name="console_hide">Esconder</string>
+    <string name="console_send">Enviar</string>
+    <string name="console_input_hint">Entrada do programa</string>
+    <string name="console_exit">\n> Programa terminou (código %1$d)\n</string>
+    <string name="console_killed">\n> Programa interrompido\n</string>
+
+    <!-- Tela virtual -->
+    <string name="screen_title">Tela do programa</string>
+    <string name="screen_title_ended">Tela (programa encerrado)</string>
+    <string name="screen_keyboard">Teclado</string>
+    <string name="screen_code">Código</string>
+    <string name="screen_starting">Ligando a tela virtual…</string>
+    <string name="action_screen">Mostrar tela</string>
+
+    <!-- Git -->
+    <string name="action_git">Git</string>
+    <string name="action_clone">Clonar repositório</string>
+    <string name="git_title">Git: %1$s</string>
+    <string name="git_clone_title">Clonando %1$s</string>
+    <string name="git_state_no_repo">Este projeto ainda não é um repositório Git.</string>
+    <string name="git_state_repo">Repositório Git. Escreva uma mensagem e toque em Commit para salvar uma versão de tudo.</string>
+    <string name="git_init">Iniciar repositório</string>
+    <string name="git_commit">Commit</string>
+    <string name="git_commit_hint">Mensagem do commit</string>
+    <string name="git_commit_empty">Escreva o que mudou</string>
+    <string name="git_status">Status</string>
+    <string name="git_log">Histórico</string>
+    <string name="git_remote">Remoto</string>
+    <string name="git_remote_hint">https://github.com/usuario/repo.git</string>
+    <string name="git_pull">Pull</string>
+    <string name="git_push">Push (enviar)</string>
+    <string name="git_cloning">Clonando %1$s…</string>
+    <string name="git_clone_done">> Projeto "%1$s" criado. Volte para abrir no editor.</string>
+    <string name="git_busy">Aguarde o comando atual terminar.</string>
+    <string name="git_clone_failed">O clone falhou. Veja a mensagem abaixo.</string>
+    <string name="git_clone_url_hint">https://github.com/usuario/repo.git</string>
+    <string name="git_identity">Identidade (nome e e-mail)</string>
+    <string name="git_identity_name">Seu nome</string>
+    <string name="git_identity_email">Seu e-mail</string>
+    <string name="git_token">Token do GitHub</string>
+    <string name="git_token_help">Para enviar (push) ao GitHub, crie um token em github.com → Settings → Developer settings → Personal access tokens, com acesso aos seus repositórios. Ele fica guardado só neste celular, na pasta privada do app.</string>
+    <string name="git_token_user">Usuário do GitHub</string>
+    <string name="git_token_value">Token</string>
+    <string name="git_token_remove">Remover token</string>
+    <string name="git_token_saved">> Token do GitHub salvo.</string>
+    <string name="git_token_removed">> Token do GitHub removido.</string>
+
+    <!-- Terminal -->
+    <string name="action_terminal">Terminal</string>
+
+
+    <!-- Serviço em primeiro plano -->
+    <string name="service_channel">Linux em execução</string>
+    <string name="service_channel_description">Aparece enquanto um programa, o terminal, um assistente de IA, o banco de dados ou o Git estão rodando, para o Android não encerrá-los.</string>
+    <string name="service_title">Compilei: Linux ativo</string>
+    <string name="service_stop_all">Parar tudo</string>
+    <string name="notifications_title">Permitir notificações?</string>
+    <string name="notifications_message">Enquanto um programa, o terminal ou um assistente de IA estiverem rodando, o Compilei mostra uma notificação fixa. Ela evita que o Android feche o programa quando você troca de app e tem o botão "Parar tudo". Sem a permissão, tudo continua funcionando, mas a notificação fica escondida.</string>
+    <string name="notifications_open">Abrir configurações</string>
+    <string name="notifications_later">Agora não</string>
+    <plurals name="service_running">
+        <item quantity="one">%d processo rodando</item>
+        <item quantity="other">%d processos rodando</item>
+    </plurals>
+
+    <!-- Memória -->
+    <string name="memory_help">Memória máxima, em MB, de cada programa Java (-Xmx). Entre %1$d e %2$d.</string>
+    <string name="memory_saved">Memória: %1$d MB</string>
+    <string name="memory_invalid">Digite um número.</string>
+    <!-- Assistentes, banco de dados e pastas -->
+    <string name="action_assistants">Assistentes de IA</string>
+    <string name="action_ai">Assistentes de IA</string>
+    <string name="action_database">Banco de dados</string>
+    <string name="new_folder_title">Nova pasta</string>
+    <string name="new_folder_hint">imagens (em src de Java: com.exemplo)</string>
+    <string name="new_here_file">Novo arquivo aqui</string>
+    <string name="new_here_folder">Nova pasta aqui</string>
+
+    <!-- Atalhos de Tela e Página -->
+    <string name="status_chip_screen">Tela</string>
+    <string name="status_chip_web">Página</string>
+    <string name="screen_back">A tela do programa mudou: voltei para ela.</string>
+    <string name="screen_mode_now">Mouse: %1$s</string>
+
+    <!-- Página Web -->
+    <string name="web_title">Página</string>
+    <string name="web_title_stopped">Página (servidor parado)</string>
+    <string name="web_reload">Recarregar</string>
+    <string name="web_open">Abrir no navegador</string>
+    <string name="action_open_port">Ver página de um servidor…</string>
+    <string name="open_port_title">Porta do servidor</string>
+    <string name="open_port_hint">8080</string>
+    <string name="open_port_invalid">Porta inválida.</string>
+
+    <!-- Tema -->
+    <string name="settings_theme">Tema: %1$s</string>
+    <string name="theme_later">Tema salvo. Ele vale quando o programa parar e o projeto for aberto de novo.</string>
+
+    <!-- 0.10.0: identidade, boas-vindas, projetos e configurações -->
+    <string name="welcome_tagline">Programe de verdade no celular</string>
+    <string name="step_theme">Passo 1 · Escolha o tema</string>
+    <string name="step_linux">Passo 2 · Preparar o Linux</string>
+    <string name="setup_prompt">$ compilei setup</string>
+    <string name="projects_path">~/projetos · %1$s</string>
+    <string name="projects_count_one">1 projeto</string>
+    <string name="projects_count_many">%1$d projetos</string>
+    <string name="section_projects">Projetos</string>
+    <string name="shortcut_clone">Clonar Git</string>
+    <string name="shortcut_assistants">Assistentes IA</string>
+    <string name="shortcut_database">Banco de dados</string>
+    <string name="empty_title">Nenhum projeto ainda</string>
+    <string name="empty_hint">Toque em \"Novo projeto\" para começar. Segure o dedo num projeto para apagá-lo.</string>
+    <string name="settings_appearance">Aparência</string>
+    <string name="settings_editor">Editor</string>
+    <string name="settings_programs">Programas</string>
+    <string name="settings_virtual_screen">Tela virtual</string>
+    <string name="settings_about">Sobre</string>
+    <string name="settings_font_size">Tamanho da letra</string>
+    <string name="settings_font_value">%1$d sp</string>
+    <string name="settings_font_preview">fun main() { }</string>
+    <string name="settings_memory_title">Memória máxima</string>
+    <string name="settings_memory_hint">Limite de cada programa Java (-Xmx), entre %1$d e %2$d MB.</string>
+    <string name="settings_touchpad">Mouse como touchpad</string>
+    <string name="settings_touchpad_hint">Arraste para mover o ponteiro. Desligado, o toque vai direto ao ponto da tela.</string>
+    <string name="settings_version">Versão</string>
+    <string name="settings_license">Licença</string>
+    <string name="settings_license_value">GPL-3.0</string>
+    <string name="settings_open_source">Código aberto</string>
+    <string name="settings_open_source_value">Livre para ler, mudar e compartilhar</string>
+    <string name="settings_back">Voltar</string>
+    <string name="settings_theme_locked">A troca de tema fica disponível quando a instalação terminar.</string>
+</resources>

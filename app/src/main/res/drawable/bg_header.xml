@@ -1,0 +1,12 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <solid android:color="?attr/pdSurface" />
+        </shape>
+    </item>
+    <item android:gravity="bottom" android:height="1dp">
+        <shape>
+            <solid android:color="?attr/pdBorder" />
+        </shape>
+    </item>
+</layer-list>

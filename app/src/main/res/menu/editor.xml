@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Menu ⋮ do editor -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_save"
+        android:title="@string/action_save" />
+    <item
+        android:id="@+id/action_console"
+        android:title="@string/action_console" />
+    <item
+        android:id="@+id/action_screen"
+        android:title="@string/action_screen"
+        android:visible="false" />
+    <item
+        android:id="@+id/action_close_tab"
+        android:title="@string/action_close_tab" />
+    <item
+        android:id="@+id/action_open_port"
+        android:title="@string/action_open_port" />
+    <item
+        android:id="@+id/action_ai"
+        android:title="@string/action_ai" />
+    <item
+        android:id="@+id/action_database"
+        android:title="@string/action_database" />
+    <item
+        android:id="@+id/action_projects"
+        android:title="@string/action_projects" />
+</menu>

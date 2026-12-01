@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Roxo (escuro, padrão) -->
+    <color name="purple_bg">#FF121218</color>
+    <color name="purple_surface">#FF17171F</color>
+    <color name="purple_surface2">#FF1F1F2A</color>
+    <color name="purple_border">#FF2A2A38</color>
+    <color name="purple_selected">#FF2C2A52</color>
+    <color name="purple_accent">#FF7C6CF6</color>
+    <color name="purple_accent_light">#FFA79BFF</color>
+    <color name="purple_on_accent">#FFFFFFFF</color>
+    <color name="purple_text">#FFE8E8EE</color>
+    <color name="purple_muted">#FF9696A6</color>
+    <color name="purple_folder">#FF4C8DF6</color>
+    <color name="purple_folder_other">#FFE0AE62</color>
+    <color name="purple_java">#FFE5484D</color>
+    <color name="purple_ok">#FF3FB950</color>
+    <color name="purple_error">#FFF85149</color>
+
+    <!-- Verde (escuro, cores da marca Compilei) -->
+    <color name="green_bg">#FF0F1720</color>
+    <color name="green_surface">#FF17222E</color>
+    <color name="green_surface2">#FF1E2B38</color>
+    <color name="green_border">#FF2A3A4A</color>
+    <color name="green_selected">#FF1B3A33</color>
+    <color name="green_accent">#FF3DDC97</color>
+    <color name="green_accent_light">#FF7BE8B8</color>
+    <color name="green_on_accent">#FF0F1720</color>
+    <color name="green_text">#FFE8EEF4</color>
+    <color name="green_muted">#FF9AA7B5</color>
+    <color name="green_folder">#FF4C8DF6</color>
+    <color name="green_folder_other">#FFE0AE62</color>
+    <color name="green_java">#FFE5484D</color>
+    <color name="green_ok">#FF3FB950</color>
+    <color name="green_error">#FFF85149</color>
+
+    <!-- Claro -->
+    <color name="light_bg">#FFF4F6F8</color>
+    <color name="light_surface">#FFE6EAEE</color>
+    <color name="light_surface2">#FFDCE2E8</color>
+    <color name="light_border">#FFC9D1D9</color>
+    <color name="light_selected">#FFCDEFE0</color>
+    <color name="light_accent">#FF0B9A63</color>
+    <color name="light_accent_light">#FF087A4E</color>
+    <color name="light_on_accent">#FFFFFFFF</color>
+    <color name="light_text">#FF0F1720</color>
+    <color name="light_muted">#FF5B6775</color>
+    <color name="light_folder">#FF2F6FD6</color>
+    <color name="light_folder_other">#FFB7791F</color>
+    <color name="light_java">#FFCF222E</color>
+    <color name="light_ok">#FF1A7F37</color>
+    <color name="light_error">#FFCF222E</color>
+
+    <!-- Marca Compilei -->
+    <color name="brand_green">#FF3DDC97</color>
+    <color name="brand_bg">#FF17222E</color>
+
+    <!-- Paleta roxa antiga: ainda usada por layouts que não migraram. -->
+    <color name="pd_bg">@color/purple_bg</color>
+    <color name="pd_surface">@color/purple_surface</color>
+    <color name="pd_surface2">@color/purple_surface2</color>
+    <color name="pd_border">@color/purple_border</color>
+    <color name="pd_selected">@color/purple_selected</color>
+    <color name="pd_accent">@color/purple_accent</color>
+    <color name="pd_accent_light">@color/purple_accent_light</color>
+    <color name="pd_on_accent">@color/purple_on_accent</color>
+    <color name="pd_text">@color/purple_text</color>
+    <color name="pd_muted">@color/purple_muted</color>
+    <color name="pd_folder">@color/purple_folder</color>
+    <color name="pd_folder_other">@color/purple_folder_other</color>
+    <color name="pd_java">@color/purple_java</color>
+    <color name="pd_ok">@color/purple_ok</color>
+    <color name="pd_error">@color/purple_error</color>
+
+    <!-- Nomes antigos, usados pelas outras telas -->
+    <color name="console_bg">@color/pd_bg</color>
+    <color name="console_fg">@color/pd_text</color>
+    <color name="editor_bar_bg">@color/pd_surface</color>
+    <color name="editor_bar_fg">@color/pd_muted</color>
+    <color name="accent">@color/pd_accent</color>
+</resources>

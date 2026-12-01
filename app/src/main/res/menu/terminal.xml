@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/term_paste"
+        android:title="@string/term_paste"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/term_copy_all"
+        android:title="@string/term_copy_all"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/term_open_link"
+        android:title="@string/term_open_link"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/term_tools"
+        android:title="@string/term_tools"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/term_sessions"
+        android:title="@string/term_sessions"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/term_end"
+        android:title="@string/term_end"
+        app:showAsAction="never" />
+</menu>

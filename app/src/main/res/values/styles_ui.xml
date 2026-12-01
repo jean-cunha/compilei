@@ -1,0 +1,23 @@
+<resources>
+    <!-- Rótulo de seção: pequeno, caixa alta, letras espaçadas. -->
+    <style name="Linha.SectionLabel" parent="">
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.14</item>
+        <item name="android:textColor">?attr/pdMuted</item>
+    </style>
+
+    <!-- Detalhe em fonte monoespaçada. -->
+    <style name="Linha.Mono" parent="">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">?attr/pdMuted</item>
+    </style>
+
+    <style name="Linha.Title" parent="">
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:textColor">?attr/pdText</item>
+    </style>
+</resources>

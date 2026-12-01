@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/pdBg"
+    android:orientation="vertical">
+
+    <com.termux.view.TerminalView
+        android:id="@+id/term_view"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:focusable="true"
+        android:focusableInTouchMode="true" />
+
+    <LinearLayout
+        android:id="@+id/term_finished_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/pdSurface2"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="8dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/term_finished_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="?attr/pdText" />
+
+        <Button
+            android:id="@+id/term_restart"
+            style="@style/Widget.Linha.PanelButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:text="@string/term_restart" />
+
+        <Button
+            android:id="@+id/term_close"
+            style="@style/Widget.Linha.PanelButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:text="@string/close" />
+    </LinearLayout>
+
+    <com.example.linha.ui.ExtraKeysView
+        android:id="@+id/extra_keys"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:background="?attr/pdSurface"
+        android:scrollbars="none" />
+</LinearLayout>
