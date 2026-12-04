@@ -20,6 +20,13 @@ public final class Git {
 
     private static final int MAX_NAME = 37;
 
+    /** Marcadores que separam as partes da saída de {@link #snapshot()}. */
+    static final String MARK_STATUS = "@@status";
+    static final String MARK_LOG = "@@log";
+
+    /** Nunca pedir usuário/senha pelo terminal: não há teclado ali, só falharia mudo. */
+    private static final String NO_PROMPT = "GIT_TERMINAL_PROMPT=0 ";
+
     private Git() {
     }
 
@@ -68,6 +75,39 @@ public final class Git {
         return "git -c color.ui=false status";
     }
 
+    /**
+     * Lê de uma vez só identidade, remoto, estado ({@code status --porcelain -b})
+     * e as últimas 30 versões. Use {@link GitSnapshot#parse} na saída.
+     */
+    public static String snapshot() {
+        return "echo \"nome=$(git config user.name)\"; "
+                + "echo \"email=$(git config user.email)\"; "
+                + "echo \"remote=$(git remote get-url origin 2> /dev/null)\"; "
+                + "echo '" + MARK_STATUS + "'; "
+                + "git -c core.quotePath=false -c color.ui=false status --porcelain=v1 -b -uall 2> /dev/null; "
+                + "echo '" + MARK_LOG + "'; "
+                + "git -c color.ui=false log -n 30 --format='" + GitHistory.LOG_FORMAT + "' 2> /dev/null; "
+                + "true";
+    }
+
+    /** Diferença de um arquivo já conhecido pelo git (modificado, apagado, renomeado). */
+    public static String diffFile(String path, String oldPath) {
+        String files = oldPath == null ? quote(path) : quote(oldPath) + " " + quote(path);
+        return "{ git -c color.ui=false diff --no-ext-diff -M HEAD -- " + files + " 2> /dev/null "
+                + "|| git -c color.ui=false diff --no-ext-diff -- " + files + "; } | head -n 2000";
+    }
+
+    /** Conteúdo de um arquivo novo, como diff contra "nada". */
+    public static String diffNewFile(String path) {
+        return "git -c color.ui=false diff --no-index -- /dev/null " + quote(path)
+                + " | head -n 2000; true";
+    }
+
+    /** Confere se o remoto responde (endereço e token certos), sem baixar nada. */
+    public static String checkRemote() {
+        return NO_PROMPT + "timeout 40 git ls-remote --heads origin";
+    }
+
     public static String log() {
         return "git -c color.ui=false log --oneline --decorate -n 30";
     }
@@ -75,9 +115,37 @@ public final class Git {
     /** Adiciona tudo e faz o commit. Para antes se não houver identidade. */
     public static String commitAll(String message) {
         return "if [ -z \"$(git config user.name)\" ] || [ -z \"$(git config user.email)\" ]; then "
-                + "echo '> Antes do primeiro commit, configure nome e e-mail em ⋮ → Identidade.'; "
+                + "echo '> Faltam seu nome e e-mail. Preencha o passo \"Quem é você\" da tela Git.'; "
                 + "exit 1; fi; "
                 + "git add -A && git commit -m " + quote(message);
+    }
+
+    /**
+     * Arruma o endereço digitado pelo usuário: tira usuário/token embutidos,
+     * completa "github.com/u/r" com https:// e recusa o que não parece endereço.
+     * Devolve null se for inválido.
+     */
+    public static String normalizeRemoteUrl(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String url = GitStatus.stripCredentials(raw.trim());
+        if (url.isEmpty() || url.matches(".*\\s.*")) {
+            return null;
+        }
+        if (url.matches("^[A-Za-z][A-Za-z0-9+.-]*://.+") || url.startsWith("git@")
+                || url.startsWith("/")) {
+            return url;
+        }
+        if (url.contains(".") && url.contains("/")) {
+            return "https://" + url;
+        }
+        return null;
+    }
+
+    /** Baixa as novidades do GitHub sem mexer nos arquivos (para contar o que falta baixar). */
+    public static String fetch() {
+        return NO_PROMPT + "timeout 20 git fetch --quiet origin";
     }
 
     public static String setRemote(String url) {
@@ -86,11 +154,11 @@ public final class Git {
     }
 
     public static String push() {
-        return "git push -u origin HEAD";
+        return NO_PROMPT + "git push -u origin HEAD";
     }
 
     public static String pull() {
-        return "git pull --no-rebase --no-edit --allow-unrelated-histories "
+        return NO_PROMPT + "git pull --no-rebase --no-edit --allow-unrelated-histories "
                 + "origin \"$(git branch --show-current)\" || { "
                 + "if [ -n \"$(git ls-files -u)\" ]; then echo; "
                 + "echo '> Conflito: os dois lados mudaram os mesmos arquivos. "

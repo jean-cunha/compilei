@@ -52,6 +52,7 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.GitActivity"
+            android:theme="@style/Theme.Compilei.Purple.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

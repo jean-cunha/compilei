@@ -15,8 +15,8 @@ android {
         // gravados na pasta de dados do app (mesma estratégia do Termux).
         // Isso impede a publicação na Play Store; a distribuição é por APK.
         targetSdk = 28
-        versionCode = 11
-        versionName = "0.10.0"
+        versionCode = 12
+        versionName = "0.11.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

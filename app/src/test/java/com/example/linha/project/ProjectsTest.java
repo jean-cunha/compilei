@@ -528,11 +528,15 @@ public class ProjectsTest {
         } catch (IOException expected) {
             // ok
         }
-        try {
-            Projects.createFolder(project, project, "a/b");
-            fail("sem pasta aninhada");
-        } catch (IOException expected) {
-            // ok
+        assertEquals(new File(project, "x/y/z"), Projects.createFolder(project, project, "x/y/z"));
+        assertTrue(new File(project, "x/y/z").isDirectory());
+        for (String bad : new String[]{"../fora", "a/../../b", "a\\b"}) {
+            try {
+                Projects.createFolder(project, project, bad);
+                fail("caminho perigoso: " + bad);
+            } catch (IOException expected) {
+                // ok
+            }
         }
         try {
             Projects.createFolder(project, project, "minha-pasta");
@@ -558,5 +562,39 @@ public class ProjectsTest {
         assertTrue(cmd.contains("lib/*.jar"));
         assertEquals(2, cmd.split("-cp \"\\$CP\"", -1).length - 1);
         assertFalse(cmd.contains("rm -rf build"));
+    }
+
+    @Test
+    public void createFolder_pathCreatesMiddleFoldersAndKeepsExistingOnes() throws IOException {
+        File project = Projects.create(projectsDir, "P");
+        File dir = Projects.createFolder(project, project, "src/main/java");
+        assertEquals(new File(project, "src/main/java"), dir);
+        assertTrue(dir.isDirectory());
+        File again = Projects.createFolder(project, project, "src/main/resources/");
+        assertEquals(new File(project, "src/main/resources"), again);
+    }
+
+    @Test
+    public void findMainFile_ignoresSrcTest() throws IOException {
+        File project = Projects.create(projectsDir, "P");
+        new File(project, "src/Main.java").delete();
+        File test = new File(project, "src/test/java/T.java");
+        test.getParentFile().mkdirs();
+        Projects.writeText(test, "public class T { public static void main(String[] a) {} }");
+        assertNull(Projects.findMainFile(project, null));
+        File main = new File(project, "src/main/java/M.java");
+        main.getParentFile().mkdirs();
+        Projects.writeText(main, "public class M { public static void main(String[] a) {} }");
+        assertEquals(main, Projects.findMainFile(project, null));
+    }
+
+    @Test
+    public void buildRunCommand_gradleCompilesOnlyMainSourcesWithWarning() throws IOException {
+        File project = Projects.create(projectsDir, "G");
+        Projects.writeText(new File(project, "build.gradle"), "plugins { id 'java' }");
+        new File(project, "src/main/java").mkdirs();
+        String cmd = Projects.buildRunCommand(project, "/root/projetos/G", "app.Main", 256, null);
+        assertTrue(cmd.contains("find src/main/java -name"));
+        assertTrue(cmd.contains("Gradle ainda não é suportado"));
     }
 }

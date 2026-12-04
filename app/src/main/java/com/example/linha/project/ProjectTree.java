@@ -70,13 +70,16 @@ public final class ProjectTree {
         }
     }
 
-    /** Esconde .git, node_modules, venv e a pasta {@code build} da raiz. */
+    /** Esconde .git, node_modules, venv e as pastas {@code build} e (no Maven) {@code target} da raiz. */
     public static boolean isHidden(File project, File f) {
         if (Projects.isSkippedName(f.getName())) {
             return true;
         }
-        return f.isDirectory() && f.getName().equals("build")
-                && project.equals(f.getParentFile());
+        if (!f.isDirectory() || !project.equals(f.getParentFile())) {
+            return false;
+        }
+        return f.getName().equals("build")
+                || (f.getName().equals("target") && Maven.isMaven(project));
     }
 
     /** O arquivo está dentro do projeto (caminho canônico, sem escapar com "..")? */

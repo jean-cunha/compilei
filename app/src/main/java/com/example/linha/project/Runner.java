@@ -250,6 +250,10 @@ public final class Runner {
     public static String buildCommand(File project, String linuxProjectPath, Target t,
                                       int maxMemoryMb, String screenSize) throws IOException {
         if (t.language == Language.JAVA) {
+            if (Maven.isMaven(project)) {
+                return Maven.buildRunCommand(project, linuxProjectPath, t.mainClass, maxMemoryMb,
+                        screenSize);
+            }
             return Projects.buildRunCommand(project, linuxProjectPath, t.mainClass, maxMemoryMb,
                     screenSize);
         }

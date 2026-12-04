@@ -353,33 +353,62 @@ public final class Projects {
     }
 
     /**
-     * Cria uma pasta dentro de {@code parent}. Num projeto Java, dentro da
-     * pasta do código, o nome é de pacote ({@code a.b} vira pastas aninhadas);
-     * nos outros casos é um nome simples, sem barras.
+     * Cria uma pasta dentro de {@code parent}. O nome pode ter barras
+     * ({@code src/main/java}): as pastas do meio também são criadas. Num
+     * projeto Java, dentro da pasta do código, um nome com pontos é de
+     * pacote ({@code a.b} vira pastas aninhadas).
+     *
+     * @return a última pasta do caminho
      */
     public static File createFolder(File project, File parent, String name) throws IOException {
         String input = name == null ? "" : name.trim();
         if (input.isEmpty()) {
             throw new IOException("Digite o nome da pasta.");
         }
+        if (input.contains("\\")) {
+            throw new IOException("Use / para separar as pastas, por exemplo src/main/java.");
+        }
         if (parent == null || !ProjectTree.isInside(project, parent)) {
             throw new IOException("A pasta está fora do projeto.");
         }
-        File dir = parent;
+        List<String> segments = new ArrayList<>();
+        for (String part : input.split("/", -1)) {
+            String p = part.trim();
+            if (!p.isEmpty()) {
+                segments.add(p);
+            }
+        }
+        if (segments.isEmpty()) {
+            throw new IOException("Digite o nome da pasta.");
+        }
         File src = new File(project, "src");
-        if (src.isDirectory() && hasJavaFiles(project) && ProjectTree.isInside(src, parent)) {
-            for (String part : input.split("\\.", -1)) {
-                if (!JAVA_IDENTIFIER.matcher(part).matches()) {
-                    throw new IOException("Nome de pacote inválido: " + input);
+        boolean javaProject = src.isDirectory() && hasJavaFiles(project);
+        File dir = parent;
+        for (String segment : segments) {
+            if (javaProject && ProjectTree.isInside(src, dir)) {
+                if (segment.contains(".")) {
+                    for (String part : segment.split("\\.", -1)) {
+                        if (!JAVA_IDENTIFIER.matcher(part).matches()) {
+                            throw new IOException("Nome de pacote inválido: " + segment);
+                        }
+                        checkNotReserved(part);
+                        dir = new File(dir, part);
+                    }
+                } else if (JAVA_IDENTIFIER.matcher(segment).matches()) {
+                    checkNotReserved(segment);
+                    dir = new File(dir, segment);
+                } else if (SAFE_FILE_NAME.matcher(segment).matches()) {
+                    // Pasta que não é pacote (ex.: dados-extra em resources).
+                    dir = new File(dir, segment);
+                } else {
+                    throw new IOException("Nome de pacote inválido: " + segment);
                 }
-                checkNotReserved(part);
-                dir = new File(dir, part);
+            } else {
+                if (!SAFE_FILE_NAME.matcher(segment).matches()) {
+                    throw new IOException("Nome inválido: " + segment);
+                }
+                dir = new File(dir, segment);
             }
-        } else {
-            if (!SAFE_FILE_NAME.matcher(input).matches()) {
-                throw new IOException("Nome inválido: " + input);
-            }
-            dir = new File(parent, input);
         }
         if (dir.exists()) {
             throw new IOException(dir.getName() + " já existe.");
@@ -411,6 +440,10 @@ public final class Projects {
         collectSources(sourceDir(project), sources);
         sources.sort((a, b) -> a.getPath().compareTo(b.getPath()));
         for (File file : sources) {
+            // Testes (src/test) não são o programa: não entram na escolha.
+            if (Runner.relativePath(project, file).startsWith("src/test/")) {
+                continue;
+            }
             if (Language.JAVA.hasMain(readText(file))) {
                 return file;
             }
@@ -463,14 +496,23 @@ public final class Projects {
     public static String buildRunCommand(File project, String linuxProjectPath, String mainClass,
                                          int maxMemoryMb, String screenSize) {
         String sources = new File(project, "src").isDirectory() ? "src" : ".";
+        // Gradle ainda não é suportado: compila só o código principal (sem src/test).
+        boolean gradle = Maven.isGradle(project) && new File(project, "src/main/java").isDirectory();
+        if (gradle) {
+            sources = "src/main/java";
+        }
         StringBuilder cmd = new StringBuilder();
         if (screenSize != null) {
             cmd.append(Runner.screenSetup(screenSize));
         }
         cmd.append("cd ").append(Git.quote(linuxProjectPath)).append(" && ")
                 .append("B=").append(Git.quote(Runner.buildDir(project))).append(" && ")
-                .append("rm -rf \"$B\" && mkdir -p \"$B\" && ")
-                .append("CP=\"$B/classes\"; for j in lib/*.jar; do if [ -e \"$j\" ]; then CP=\"$CP:$j\"; fi; done && ")
+                .append("rm -rf \"$B\" && mkdir -p \"$B\" && ");
+        if (gradle) {
+            cmd.append("echo '> Gradle ainda não é suportado no Compilei. "
+                    + "Compilando só src/main/java com javac (sem src/test).' && ");
+        }
+        cmd.append("CP=\"$B/classes\"; for j in lib/*.jar; do if [ -e \"$j\" ]; then CP=\"$CP:$j\"; fi; done && ")
                 .append("find ").append(sources).append(" -name '*.java' -not -path './build/*' ")
                 .append("| sed 's/.*/\"&\"/' > \"$B/fontes.txt\" && ")
                 .append("echo '> Compilando...' && ")

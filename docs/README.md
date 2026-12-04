@@ -2,7 +2,7 @@
 
 IDE para Android, feita em Java, para programar, compilar e executar projetos Java direto no celular, com um ambiente Linux embutido no próprio app.
 
-> **Status:** versão 0.10.0 (215 testes automáticos passando). Novidades: janelas automáticas em Python (tkinter, pygame), C/C++ (SDL2, GTK, GLUT) e Lua (LÖVE), com instalação dos pacotes na primeira vez (decisão 035); `sudo` e `apt` no terminal traduzindo nomes do Ubuntu para o Alpine (036); tema escolhido na primeira abertura, tela de Configurações e tela de projetos redesenhada (037); ID do pacote `io.github.jean_cunha.compilei` (038). Testado no emulador (0.10.0: primeira abertura do zero, tkinter, SDL2, LÖVE, `sudo apt`, Configurações). Falta conferir no celular arm64, pygame/GTK no app e um login real das IAs. Versões anteriores: 0.9.0 trouxe terminal de verdade, assistentes de IA, banco de dados, Web, marca e temas.
+> **Status:** versão 0.11.0 (264 testes automáticos passando). Novidades: menu "+" no painel de arquivos (Novo arquivo, Nova pasta com subpastas, Importar do celular); importar projeto inteiro (pasta ou .zip) e arquivos soltos do celular, com .jar indo para lib/ (decisão 039); projetos Maven com pom.xml executam pelo Maven, que baixa as dependências (040); tela do Git refeita com estado, passo a passo, alterações com diff, histórico e erros explicados (041). Testado no emulador (0.11.0: Git do início ao push, Maven com Gson e commons-lang3, zip importado, pasta recursos/imagens). Falta conferir no celular arm64 e push num GitHub real com token. Antes: 0.10.0 trouxe janelas em Python/C/Lua, sudo/apt, tema na primeira abertura, Configurações e visual novo.
 
 ## Por que existe
 

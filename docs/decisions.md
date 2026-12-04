@@ -518,3 +518,33 @@ As sessões ficam vivas fora da tela (`TerminalSessions`) e se registram no `Lin
 **Decisão:** `applicationId` passa a ser `io.github.jean_cunha.compilei`. O `namespace` (pacote do código Java) continua `com.example.linha` para não mexer em todos os arquivos.
 
 **Por quê:** `com.example` é recusado em lojas e não identifica o autor. Consequência: no Android é outro app; quem tinha a 0.9 instalada precisa instalar a 0.10 do zero (os projetos da versão antiga não passam sozinhos; copie pelo Git antes).
+
+---
+
+## 039 — Importar do celular
+
+**Status:** aceita
+
+**Decisão:** "Novo projeto" oferece "Criar projeto novo", "Importar pasta do celular" e "Importar arquivo .zip", pelo seletor do Android (Storage Access Framework, sem permissão de armazenamento). O zip é conferido inteiro antes de extrair (recusa `..` e caminhos absolutos); se tudo está numa pasta raiz única (zip do GitHub), ela é tirada, e o nome perde `-main`/`-master`. No editor, "+" → "Importar do celular" copia arquivos para a pasta escolhida; `.jar` vai para `lib/`. Lógica pura em `Importer`, tela em `PhoneImport`/`ImportProgress`.
+
+**Por quê:** o usuário baixa projetos (Maven, GitHub) no celular e quer abri-los no app.
+
+---
+
+## 040 — Projetos Maven
+
+**Status:** aceita
+
+**Decisão:** com `pom.xml` na raiz, o Executar instala `maven` na primeira vez, roda `mvn compile dependency:build-classpath` (dependências em `/root/.m2`) e executa a classe main com `target/classes` + o classpath gerado + `lib/*.jar`. `MAVEN_OPTS` leve para o celular. `target/` some da árvore. Gradle ainda não: o app avisa e compila só `src/main/java`. Modelo "Java com Maven" no Novo projeto.
+
+**Por quê:** projetos Java da internet quase sempre são Maven.
+
+---
+
+## 041 — Tela do Git guiada
+
+**Status:** aceita
+
+**Decisão:** a tela do Git mostra um cartão de situação (ramo, para onde envia, "N arquivos alterados", "N versões para enviar/baixar"), passos para começar (iniciar, nome e e-mail, conectar ao GitHub com explicação do token), alterações com selo e diff ao tocar, "Salvar versão (commit)", "Enviar (push)"/"Baixar (pull)" e histórico. Erros comuns do git viram frases com o que fazer; a saída bruta fica em "Detalhes técnicos". Parsers puros: `GitStatus`, `GitHistory`, `GitDiff`, `GitErrors`, `GitSnapshot`.
+
+**Por quê:** o usuário achou o Git "confuso e pouco claro"; ele mostrava botões crus e a saída do git.

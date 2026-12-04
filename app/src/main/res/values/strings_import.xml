@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Novo projeto: criar ou importar -->
+    <string name="project_start_title">Novo projeto</string>
+    <string name="project_start_new">Criar projeto novo</string>
+    <string name="project_start_folder">Importar pasta do celular</string>
+    <string name="project_start_zip">Importar arquivo .zip</string>
+    <string name="import_project_progress">Importando o projeto…</string>
+    <string name="import_project_done">Projeto importado como %1$s (%2$d arquivos).</string>
+
+    <!-- Importar arquivos para dentro do projeto -->
+    <string name="import_from_phone">Importar do celular</string>
+    <string name="import_here">Importar para cá</string>
+    <string name="import_files_progress">Importando os arquivos…</string>
+    <string name="import_files_done">%1$d arquivo(s) copiado(s) para %2$s.</string>
+    <string name="import_lib_added">Biblioteca adicionada em lib/</string>
+    <string name="import_zip_ask">%1$s é um arquivo .zip. Extrair os arquivos dele em %2$s?</string>
+    <string name="import_zip_extract">Extrair</string>
+    <string name="import_zip_copy">Só copiar</string>
+    <string name="import_zip_extracted">%1$d arquivo(s) extraído(s) em %2$s.</string>
+    <string name="import_extracting">Extraindo…</string>
+    <string name="import_copying">Copiando %1$d: %2$s</string>
+    <string name="import_cancel">Cancelar</string>
+    <string name="import_cancelled">Importação cancelada.</string>
+    <string name="project_root">a raiz do projeto</string>
+
+    <!-- Pastas -->
+    <string name="new_folder_hint_path">imagens ou src/main/java</string>
+    <string name="folder_created">Pasta criada: %1$s</string>
+</resources>

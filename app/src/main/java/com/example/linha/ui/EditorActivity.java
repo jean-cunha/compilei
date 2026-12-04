@@ -33,6 +33,8 @@ import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 
@@ -45,6 +47,7 @@ import com.example.linha.databinding.PartFilesPanelBinding;
 import com.example.linha.linux.LinuxProcess;
 import com.example.linha.linux.ProotEnvironment;
 import com.example.linha.project.Gui;
+import com.example.linha.project.Importer;
 import com.example.linha.project.Language;
 import com.example.linha.project.OpenTabs;
 import com.example.linha.project.ProjectTree;
@@ -60,6 +63,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import io.github.rosemoe.sora.event.ContentChangeEvent;
@@ -1097,17 +1101,20 @@ public class EditorActivity extends BaseActivity {
             ProjectTree.Node node = tree.get(pos);
             File file = node.file;
             String[] options = node.dir
-                    ? new String[]{getString(R.string.new_here_file), getString(R.string.new_here_folder),
-                    getString(R.string.rename), getString(R.string.delete)}
+                    ? new String[]{getString(R.string.new_here_folder), getString(R.string.new_here_file),
+                    getString(R.string.import_here), getString(R.string.rename),
+                    getString(R.string.delete)}
                     : new String[]{getString(R.string.rename), getString(R.string.delete)};
             new AlertDialog.Builder(this)
                     .setTitle(file.getName())
                     .setItems(options, (d, choice) -> {
-                        int which = node.dir ? choice - 2 : choice;
-                        if (which == -2) {
+                        int which = node.dir ? choice - 3 : choice;
+                        if (which == -3) {
+                            askNewFolder(file);
+                        } else if (which == -2) {
                             askNewFile(file);
                         } else if (which == -1) {
-                            askNewFolder(file);
+                            importFiles(file);
                         } else if (which == 0) {
                             // Em Java só o nome da classe; nos outros, o nome inteiro.
                             String name = isJava(file) && file.isFile()
@@ -1133,7 +1140,23 @@ public class EditorActivity extends BaseActivity {
                 updatePanels();
             }
         });
-        files.filesAdd.setOnClickListener(v -> askNewFile());
+        files.filesAdd.setOnClickListener(v -> {
+            PopupMenu menu = new PopupMenu(this, files.filesAdd);
+            menu.getMenu().add(0, 1, 0, R.string.new_file);
+            menu.getMenu().add(0, 2, 1, R.string.new_folder);
+            menu.getMenu().add(0, 3, 2, R.string.import_from_phone);
+            menu.setOnMenuItemClickListener(item -> {
+                if (item.getItemId() == 1) {
+                    askNewFile();
+                } else if (item.getItemId() == 2) {
+                    askNewFolder(newItemDir());
+                } else {
+                    importFiles(selectedDir != null && selectedDir.isDirectory() ? selectedDir : project);
+                }
+                return true;
+            });
+            menu.show();
+        });
         files.btnNewClass.setOnClickListener(v -> askNewFile());
         files.btnNewPackage.setOnClickListener(v -> askNewFolder(newItemDir()));
         refreshTree();
@@ -1155,12 +1178,22 @@ public class EditorActivity extends BaseActivity {
     }
 
     private void askNewFolder(File parent) {
-        Dialogs.askText(this, R.string.new_folder_title, R.string.new_folder_hint, null, name -> {
+        Dialogs.askText(this, R.string.new_folder_title, R.string.new_folder_hint_path, null, name -> {
             try {
                 File dir = Projects.createFolder(project, parent, name);
+                // A pasta nova aparece aberta e selecionada na árvore.
                 expandAround(dir);
+                collapsed.remove(dir.getAbsolutePath());
                 selectedDir = dir;
                 refreshTree();
+                for (int i = 0; i < tree.size(); i++) {
+                    if (tree.get(i).file.equals(dir)) {
+                        files.fileList.setSelection(i);
+                        break;
+                    }
+                }
+                Toast.makeText(this, getString(R.string.folder_created, relative(dir)),
+                        Toast.LENGTH_SHORT).show();
             } catch (IOException e) {
                 Dialogs.error(this, e);
             }
@@ -1186,6 +1219,181 @@ public class EditorActivity extends BaseActivity {
                 Dialogs.error(this, e);
             }
         });
+    }
+
+    /** Caminho relativo ao projeto, para mostrar ao usuário. */
+    private String relative(File f) {
+        return f.equals(project) ? getString(R.string.project_root)
+                : project.toPath().relativize(f.toPath()).toString().replace(File.separatorChar, '/');
+    }
+
+    // ------------------------------------------------- importar do celular
+
+    /** Seletor de arquivos do Android, com vários de uma vez. */
+    private final ActivityResultLauncher<String[]> importPicker =
+            registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(),
+                    this::onFilesPicked);
+    private File importTarget;
+
+    /** Abre o seletor; os arquivos escolhidos vão para {@code dir}. */
+    private void importFiles(File dir) {
+        importTarget = dir;
+        importPicker.launch(new String[]{"*/*"});
+    }
+
+    /** Um .zip escolhido, já copiado para a pasta temporária do app. */
+    private static final class PickedZip {
+        final String name;
+        final File temp;
+
+        PickedZip(String name, File temp) {
+            this.name = name;
+            this.temp = temp;
+        }
+    }
+
+    private void onFilesPicked(List<Uri> uris) {
+        if (uris == null || uris.isEmpty()) {
+            return;
+        }
+        final File dir = importTarget != null && importTarget.isDirectory()
+                && ProjectTree.isInside(project, importTarget) ? importTarget : project;
+        ImportProgress progress = new ImportProgress(this, R.string.import_files_progress);
+        progress.show();
+        new Thread(() -> {
+            List<PickedZip> zips = new ArrayList<>();
+            int copied = 0;
+            int jars = 0;
+            IOException error = null;
+            try {
+                for (Uri uri : uris) {
+                    if (progress.isCancelled()) {
+                        throw new IOException(getString(R.string.import_cancelled));
+                    }
+                    String name = Importer.cleanFileName(
+                            PhoneImport.displayName(getContentResolver(), uri));
+                    progress.update(name);
+                    String lower = name.toLowerCase(Locale.ROOT);
+                    if (lower.endsWith(".zip")) {
+                        File tmp = File.createTempFile("import", ".zip", getCacheDir());
+                        PhoneImport.copyUriToFile(getContentResolver(), uri, tmp);
+                        zips.add(new PickedZip(name, tmp));
+                        continue;
+                    }
+                    boolean jar = lower.endsWith(".jar");
+                    File to = jar ? new File(project, "lib") : dir;
+                    if (!to.isDirectory() && !to.mkdirs()) {
+                        throw new IOException("Não consegui criar " + to);
+                    }
+                    PhoneImport.copyUriToFile(getContentResolver(), uri,
+                            new File(to, Importer.uniqueName(to, name)));
+                    copied++;
+                    if (jar) {
+                        jars++;
+                    }
+                }
+            } catch (IOException e) {
+                error = e;
+            }
+            progress.dismiss();
+            final int copiedFinal = copied;
+            final int jarsFinal = jars;
+            final IOException errorFinal = error;
+            runOnUiThread(() -> {
+                if (isDestroyed()) {
+                    for (PickedZip z : zips) {
+                        //noinspection ResultOfMethodCallIgnored
+                        z.temp.delete();
+                    }
+                    return;
+                }
+                expandAround(new File(dir, "x"));
+                collapsed.remove(dir.getAbsolutePath());
+                refreshTree();
+                if (errorFinal != null) {
+                    for (PickedZip z : zips) {
+                        //noinspection ResultOfMethodCallIgnored
+                        z.temp.delete();
+                    }
+                    Dialogs.error(this, errorFinal);
+                    return;
+                }
+                if (jarsFinal > 0) {
+                    Toast.makeText(this, R.string.import_lib_added, Toast.LENGTH_LONG).show();
+                } else if (copiedFinal > 0) {
+                    Toast.makeText(this, getString(R.string.import_files_done, copiedFinal,
+                            relative(dir)), Toast.LENGTH_LONG).show();
+                }
+                askAboutZips(zips, dir);
+            });
+        }).start();
+    }
+
+    /** Para cada .zip: extrair aqui ou só copiar o arquivo. */
+    private void askAboutZips(List<PickedZip> zips, File dir) {
+        if (zips.isEmpty()) {
+            return;
+        }
+        PickedZip zip = zips.remove(0);
+        new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.import_zip_ask, zip.name, relative(dir)))
+                .setPositiveButton(R.string.import_zip_extract, (d, w) -> {
+                    ImportProgress progress = new ImportProgress(this, R.string.import_extracting);
+                    progress.show();
+                    new Thread(() -> {
+                        int n = 0;
+                        IOException error = null;
+                        try {
+                            n = Importer.extractZip(zip.temp, dir, false, (count, path) -> {
+                                if (progress.isCancelled()) {
+                                    throw new IOException(getString(R.string.import_cancelled));
+                                }
+                                progress.update(getString(R.string.import_copying, count, path));
+                            });
+                        } catch (IOException e) {
+                            error = e;
+                        }
+                        //noinspection ResultOfMethodCallIgnored
+                        zip.temp.delete();
+                        progress.dismiss();
+                        final int count = n;
+                        final IOException err = error;
+                        runOnUiThread(() -> {
+                            if (isDestroyed()) {
+                                return;
+                            }
+                            refreshTree();
+                            if (err != null) {
+                                Dialogs.error(this, err);
+                            } else {
+                                Toast.makeText(this, getString(R.string.import_zip_extracted, count,
+                                        relative(dir)), Toast.LENGTH_LONG).show();
+                            }
+                            askAboutZips(zips, dir);
+                        });
+                    }).start();
+                })
+                .setNegativeButton(R.string.import_zip_copy, (d, w) -> {
+                    try {
+                        File out = new File(dir, Importer.uniqueName(dir, zip.name));
+                        java.nio.file.Files.copy(zip.temp.toPath(), out.toPath());
+                        refreshTree();
+                    } catch (IOException e) {
+                        Dialogs.error(this, e);
+                    }
+                    //noinspection ResultOfMethodCallIgnored
+                    zip.temp.delete();
+                    askAboutZips(zips, dir);
+                })
+                .setOnCancelListener(d -> {
+                    //noinspection ResultOfMethodCallIgnored
+                    zip.temp.delete();
+                    for (PickedZip z : zips) {
+                        //noinspection ResultOfMethodCallIgnored
+                        z.temp.delete();
+                    }
+                })
+                .show();
     }
 
     private void refreshTree() {

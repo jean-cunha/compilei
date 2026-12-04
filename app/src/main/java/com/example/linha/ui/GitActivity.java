@@ -1,23 +1,40 @@
 package com.example.linha.ui;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.InputType;
-import android.view.Menu;
-import android.view.MenuItem;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextWatcher;
+import android.text.style.BackgroundColorSpan;
+import android.text.style.ForegroundColorSpan;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Toast;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 
 import com.example.linha.R;
 import com.example.linha.databinding.ActivityGitBinding;
+import com.example.linha.databinding.DialogGitDiffBinding;
+import com.example.linha.databinding.ItemGitCommitBinding;
+import com.example.linha.databinding.ItemGitFileBinding;
 import com.example.linha.linux.ProotEnvironment;
 import com.example.linha.project.Git;
+import com.example.linha.project.GitDiff;
+import com.example.linha.project.GitErrors;
+import com.example.linha.project.GitHistory;
+import com.example.linha.project.GitSnapshot;
+import com.example.linha.project.GitStatus;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.io.File;
 import java.io.IOException;
@@ -27,8 +44,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Git de um projeto: iniciar repositório, commit, histórico, remoto, push e
- * pull. Também faz o clone de um repositório novo (modo clone).
+ * Git de um projeto numa tela só: mostra o estado (ramo, GitHub, situação),
+ * guia os passos que faltam (iniciar, identidade, conectar), lista as
+ * alterações com o diff, salva versões, sincroniza e mostra o histórico.
+ * Também faz o clone de um repositório novo (modo clone). Os comandos rodam
+ * fora da thread principal; a saída bruta fica em "Detalhes técnicos".
  */
 public class GitActivity extends BaseActivity {
 
@@ -37,16 +57,36 @@ public class GitActivity extends BaseActivity {
     public static final String EXTRA_CLONE_URL = "clone_url";
     public static final String EXTRA_CLONE_NAME = "clone_name";
 
-    private static final int MAX_OUTPUT_CHARS = 100_000;
+    private static final int MAX_DETAILS_CHARS = 30_000;
+    /** Intervalo mínimo entre duas consultas ao GitHub (git fetch). */
+    private static final long FETCH_INTERVAL_MS = 60_000;
+
+    private interface Result {
+        void onResult(int exitCode, List<String> lines);
+    }
 
     private ActivityGitBinding binding;
     private ProotEnvironment linux;
     private File project;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private final StringBuilder output = new StringBuilder();
-    private boolean busy;
-    /** Agrupa as linhas de saída: a tela atualiza no máximo a cada 50 ms. */
-    private final OutputBatcher batcher = new OutputBatcher(this::appendRaw);
+    private final StringBuilder details = new StringBuilder();
+    private final OutputBatcher batcher = new OutputBatcher(this::appendDetailsRaw);
+
+    /** Quantos comandos estão na fila ou rodando (só na thread da tela). */
+    private int active;
+    private boolean destroyed;
+    private boolean refreshing;
+    private long lastFetch;
+
+    private GitSnapshot snapshot;
+    private boolean cloneInProgress;
+    private boolean cloneFailed;
+    private boolean cloneDone;
+
+    @Override
+    protected boolean usesOwnTopBar() {
+        return true;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,72 +95,208 @@ public class GitActivity extends BaseActivity {
         setContentView(binding.getRoot());
         linux = new ProotEnvironment(this);
 
-        binding.btnInit.setOnClickListener(v -> runGit(Git.init(), true));
-        binding.btnStatus.setOnClickListener(v -> runGit(Git.status(), false));
-        binding.btnLog.setOnClickListener(v -> runGit(Git.log(), false));
+        binding.btnBack.setOnClickListener(v -> finish());
+        binding.cardState.setOnClickListener(v -> {
+            if (!cloneInProgress && Git.isRepository(project)) {
+                lastFetch = 0;
+                refresh(true);
+            }
+        });
+        binding.btnErrorDetails.setOnClickListener(v -> {
+            setDetailsOpen(true);
+            binding.scroll.post(() -> binding.scroll.fullScroll(View.FOCUS_DOWN));
+        });
+        binding.detailsHeader.setOnClickListener(v ->
+                setDetailsOpen(binding.detailsOutput.getVisibility() != View.VISIBLE));
+
+        binding.btnInit.setOnClickListener(v -> runAction(
+                Git.inProject(linuxPath(), Git.init()), R.string.gt_init_done, null));
+        binding.btnIdentity.setOnClickListener(v -> saveIdentity(
+                binding.identityName.getText().toString(),
+                binding.identityEmail.getText().toString()));
+        binding.btnRemote.setOnClickListener(v -> connect(
+                binding.remoteUrl.getText().toString(),
+                binding.remoteUser.getText().toString(),
+                binding.remoteToken.getText().toString()));
         binding.btnCommit.setOnClickListener(v -> commit());
-        binding.btnRemote.setOnClickListener(v -> Dialogs.askText(this, R.string.git_remote,
-                R.string.git_remote_hint, null, url -> runGit(Git.setRemote(url), false)));
-        binding.btnPush.setOnClickListener(v -> runGit(Git.push(), false));
-        binding.btnPull.setOnClickListener(v -> runGit(Git.pull(), true));
+        binding.btnPush.setOnClickListener(v -> runAction(
+                Git.inProject(linuxPath(), Git.push()), R.string.gt_pushed, null));
+        binding.btnPull.setOnClickListener(v -> runAction(
+                Git.inProject(linuxPath(), Git.pull()), R.string.gt_pulled, null));
+        binding.btnSetIdentity.setOnClickListener(v -> editIdentity());
+        binding.btnSetRemote.setOnClickListener(v -> editRemote());
+        binding.btnSetToken.setOnClickListener(v -> editToken());
+        binding.btnCloneBack.setOnClickListener(v -> finish());
+
+        binding.commitMessage.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+                updateControls();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
 
         String cloneUrl = getIntent().getStringExtra(EXTRA_CLONE_URL);
         if (cloneUrl != null) {
             String name = getIntent().getStringExtra(EXTRA_CLONE_NAME);
             project = new File(linux.getProjectsDir(), name);
-            setTitle(getString(R.string.git_clone_title, name));
             if (savedInstanceState == null) {
                 startClone(cloneUrl, name);
+            } else if (!project.isDirectory()) {
+                finish();
+                return;
             }
         } else {
             project = new File(getIntent().getStringExtra(EXTRA_PROJECT));
-            setTitle(getString(R.string.git_title, project.getName()));
-            refreshState();
-            if (Git.isRepository(project)) {
-                runGit(Git.status(), false);
-            }
+        }
+        binding.subtitle.setText(project.getName());
+        render();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (project != null && !cloneInProgress && !cloneFailed) {
+            refresh(true);
         }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        destroyed = true;
         batcher.discard();
         executor.shutdown();
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.git, menu);
-        return true;
+    private String linuxPath() {
+        return linux.toLinuxPath(project);
     }
 
-    @Override
-    public boolean onPrepareOptionsMenu(Menu menu) {
-        for (int i = 0; i < menu.size(); i++) {
-            menu.getItem(i).setEnabled(!busy);
+    // ------------------------------------------------------------ execução
+
+    /**
+     * Roda um comando fora da thread da tela. A saída (sem senhas) vai para os
+     * detalhes se {@code logDetails}; {@code done} roda na thread da tela.
+     */
+    private void exec(String command, boolean logDetails, Result done) {
+        active++;
+        updateControls();
+        executor.execute(() -> {
+            List<String> lines = new ArrayList<>();
+            int code;
+            try {
+                code = linux.run(command, line -> {
+                    lines.add(line);
+                    if (logDetails) {
+                        batcher.add(GitErrors.redact(line) + "\n");
+                    }
+                });
+            } catch (IOException | InterruptedException | RuntimeException e) {
+                String msg = e.getMessage() != null ? e.getMessage() : e.toString();
+                lines.add("ERRO: " + msg);
+                if (logDetails) {
+                    batcher.add(GitErrors.redact("ERRO: " + msg) + "\n");
+                }
+                code = -1;
+            }
+            int finalCode = code;
+            runOnUiThread(() -> {
+                if (destroyed) {
+                    return;
+                }
+                batcher.flush();
+                active--;
+                updateControls();
+                done.onResult(finalCode, lines);
+            });
+        });
+    }
+
+    /** Uma ação do usuário (salvar, enviar...): mostra erro traduzido se falhar e atualiza a tela. */
+    private void runAction(String command, int okMessage, Runnable onSuccess) {
+        if (active > 0) {
+            Toast.makeText(this, R.string.gt_busy, Toast.LENGTH_SHORT).show();
+            return;
         }
-        return super.onPrepareOptionsMenu(menu);
+        clearError();
+        appendDetails("");
+        exec(command, true, (code, lines) -> {
+            if (code == 0) {
+                if (okMessage != 0) {
+                    Toast.makeText(this, okMessage, Toast.LENGTH_SHORT).show();
+                }
+                if (onSuccess != null) {
+                    onSuccess.run();
+                }
+            } else {
+                showError(code == 124 || code == 143 ? GitErrors.Kind.TIMEOUT
+                        : GitErrors.classify(lines));
+            }
+            refresh(false);
+        });
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_identity) {
-            editIdentity();
-            return true;
-        } else if (item.getItemId() == R.id.action_token) {
-            editToken();
-            return true;
+    /** Lê o estado do projeto; se {@code fetch}, depois consulta o GitHub (no máximo 1 vez por minuto). */
+    private void refresh(boolean fetch) {
+        if (project == null || cloneInProgress) {
+            return;
         }
-        return super.onOptionsItemSelected(item);
+        if (!Git.isRepository(project)) {
+            snapshot = null;
+            render();
+            return;
+        }
+        if (refreshing) {
+            return;
+        }
+        refreshing = true;
+        exec(Git.inProject(linuxPath(), Git.snapshot()), false, (code, lines) -> {
+            refreshing = false;
+            snapshot = GitSnapshot.parse(lines);
+            render();
+            long now = System.currentTimeMillis();
+            if (fetch && snapshot.hasRemote() && now - lastFetch > FETCH_INTERVAL_MS) {
+                lastFetch = now;
+                exec(Git.inProject(linuxPath(), Git.fetch()), false, (c, l) -> {
+                    if (c == 0) {
+                        refresh(false);
+                    }
+                });
+            }
+        });
     }
 
-    // ------------------------------------------------------------ comandos
+    private void startClone(String url, String name) {
+        cloneInProgress = true;
+        cloneFailed = false;
+        setDetailsOpen(true);
+        exec(Git.clone(linux.toLinuxPath(linux.getProjectsDir()), url, name), true, (code, lines) -> {
+            cloneInProgress = false;
+            if (code == 0 && project.isDirectory()) {
+                cloneDone = true;
+                appendDetails(getString(R.string.gt_clone_done, name));
+                refresh(false);
+            } else {
+                cloneFailed = true;
+                showError(GitErrors.classify(lines));
+            }
+            render();
+        });
+    }
+
+    // -------------------------------------------------------------- ações
 
     private void commit() {
         String message = binding.commitMessage.getText().toString().trim();
         if (message.isEmpty()) {
-            binding.commitMessage.setError(getString(R.string.git_commit_empty));
             return;
         }
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
@@ -128,179 +304,462 @@ public class GitActivity extends BaseActivity {
             imm.hideSoftInputFromWindow(binding.commitMessage.getWindowToken(), 0);
         }
         // Só apaga a mensagem se o commit deu certo.
-        runGit(Git.commitAll(message), false, code -> {
-            if (code == 0) {
-                binding.commitMessage.setText("");
-            }
-        });
+        runAction(Git.inProject(linuxPath(), Git.commitAll(message)), R.string.gt_commit_saved,
+                () -> binding.commitMessage.setText(""));
     }
 
-    private void startClone(String url, String name) {
-        binding.btnInit.setVisibility(View.GONE);
-        binding.repoActions.setVisibility(View.GONE);
-        binding.gitState.setText(getString(R.string.git_cloning, url));
-        run(Git.clone(linux.toLinuxPath(linux.getProjectsDir()), url, name), code -> {
-            if (code == 0 && project.isDirectory()) {
-                appendOutput(getString(R.string.git_clone_done, name));
-                setTitle(getString(R.string.git_title, name));
-                refreshState();
-            } else {
-                binding.gitState.setText(R.string.git_clone_failed);
-            }
-        });
-    }
-
-    /** Roda um comando git na pasta do projeto. */
-    private void runGit(String command, boolean refreshAfter) {
-        runGit(command, refreshAfter, code -> { });
-    }
-
-    private void runGit(String command, boolean refreshAfter, Done extra) {
-        run(Git.inProject(linux.toLinuxPath(project), command), code -> {
-            if (refreshAfter) {
-                refreshState();
-            }
-            extra.onDone(code);
-        });
-    }
-
-    private interface Done {
-        void onDone(int exitCode);
-    }
-
-    private void run(String command, Done done) {
-        if (busy) {
-            Toast.makeText(this, R.string.git_busy, Toast.LENGTH_SHORT).show();
+    private void saveIdentity(String name, String email) {
+        String n = name.trim();
+        String e = email.trim();
+        if (n.isEmpty() || !e.contains("@") || e.startsWith("@") || e.endsWith("@")) {
+            Toast.makeText(this, R.string.gt_identity_invalid, Toast.LENGTH_LONG).show();
             return;
         }
-        setBusy(true);
-        appendOutput("");
-        executor.execute(() -> {
-            int code;
-            try {
-                code = linux.run(command, line -> batcher.add(line + "\n"));
-            } catch (IOException | InterruptedException | RuntimeException e) {
-                String msg = e.getMessage() != null ? e.getMessage() : e.toString();
-                batcher.add("ERRO: " + msg + "\n");
-                code = -1;
-            }
-            int finalCode = code;
-            runOnUiThread(() -> {
-                batcher.flush();
-                setBusy(false);
-                done.onDone(finalCode);
-            });
-        });
+        runAction(Git.setIdentity(n, e), R.string.gt_identity_saved, null);
     }
 
-    private void setBusy(boolean busy) {
-        this.busy = busy;
+    /** Guarda o token (se veio), liga o remoto e confere se o GitHub responde. */
+    private void connect(String urlText, String user, String token) {
+        String url = Git.normalizeRemoteUrl(urlText);
+        if (url == null) {
+            Toast.makeText(this, R.string.gt_remote_invalid, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String u = user.trim();
+        String t = token.trim();
+        if (!t.isEmpty() && u.isEmpty()) {
+            Toast.makeText(this, R.string.gt_token_need_user, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!t.isEmpty()) {
+            try {
+                Git.saveGitHubToken(linux.getRootfs(), u, t);
+            } catch (IOException e) {
+                Dialogs.error(this, e);
+                return;
+            }
+            binding.remoteToken.setText("");
+        }
+        runAction(Git.inProject(linuxPath(), Git.setRemote(url)), 0,
+                () -> runAction(Git.inProject(linuxPath(), Git.checkRemote()),
+                        R.string.gt_remote_connected, null));
+    }
+
+    // ------------------------------------------------------- desenho da tela
+
+    private void render() {
+        boolean repo = !cloneInProgress && !cloneFailed && Git.isRepository(project);
+        boolean loaded = repo && snapshot != null;
+        GitStatus status = loaded ? snapshot.status : null;
+
+        // Cartão de estado
+        binding.btnCloneBack.setVisibility(cloneFailed || cloneDone ? View.VISIBLE : View.GONE);
+        if (cloneInProgress) {
+            binding.stateBranch.setText(R.string.gt_no_repo_state);
+            binding.stateRemote.setVisibility(View.GONE);
+            binding.stateSituation.setText(getString(R.string.gt_cloning, project.getName()));
+            binding.stateExtra.setVisibility(View.GONE);
+        } else if (cloneFailed) {
+            binding.stateBranch.setText(R.string.gt_no_repo_state);
+            binding.stateRemote.setVisibility(View.GONE);
+            binding.stateSituation.setText(R.string.gt_clone_failed);
+            binding.stateExtra.setVisibility(View.GONE);
+        } else if (!repo) {
+            binding.stateBranch.setText(R.string.gt_no_repo_state);
+            binding.stateRemote.setVisibility(View.GONE);
+            binding.stateSituation.setText(R.string.gt_sit_no_git);
+            binding.stateExtra.setVisibility(View.GONE);
+        } else if (!loaded) {
+            binding.stateBranch.setText("…");
+            binding.stateRemote.setVisibility(View.GONE);
+            binding.stateSituation.setText(R.string.gt_loading);
+            binding.stateExtra.setVisibility(View.GONE);
+        } else {
+            binding.stateBranch.setText(status.detached ? getString(R.string.gt_branch_detached)
+                    : status.branch.isEmpty() ? getString(R.string.gt_branch_none) : status.branch);
+            String pretty = GitStatus.prettyRemote(snapshot.remote);
+            binding.stateRemote.setVisibility(View.VISIBLE);
+            binding.stateRemote.setText(pretty == null ? getString(R.string.gt_remote_none)
+                    : getString(R.string.gt_remote_to, pretty));
+            showSituation(status);
+        }
+
+        // Passos
+        binding.cardInit.setVisibility(!repo && !cloneInProgress && !cloneFailed
+                ? View.VISIBLE : View.GONE);
+        binding.cardIdentity.setVisibility(loaded && !snapshot.hasIdentity() ? View.VISIBLE : View.GONE);
+        boolean needRemote = loaded && !snapshot.hasRemote();
+        binding.cardRemote.setVisibility(needRemote ? View.VISIBLE : View.GONE);
+        if (needRemote) {
+            boolean hasToken = Git.hasGitHubToken(linux.getRootfs());
+            int fields = hasToken ? View.GONE : View.VISIBLE;
+            binding.remoteTokenWhat.setVisibility(fields);
+            binding.remoteUser.setVisibility(fields);
+            binding.remoteToken.setVisibility(fields);
+            binding.remoteTokenSaved.setVisibility(hasToken ? View.VISIBLE : View.GONE);
+        }
+
+        // Seções
+        binding.groupRepo.setVisibility(loaded ? View.VISIBLE : View.GONE);
+        if (loaded) {
+            fillChanges(status);
+            fillHistory();
+            fillSettings();
+        }
+        updateControls();
+    }
+
+    private void showSituation(GitStatus st) {
+        List<String> parts = new ArrayList<>();
+        int conflicts = st.conflictCount();
+        int changed = st.changes.size() - conflicts;
+        if (conflicts > 0) {
+            parts.add(getResources().getQuantityString(R.plurals.gt_conflict_files, conflicts, conflicts));
+        }
+        if (changed > 0) {
+            parts.add(getResources().getQuantityString(R.plurals.gt_changed_files, changed, changed));
+        }
+        if (st.ahead > 0) {
+            parts.add(getResources().getQuantityString(R.plurals.gt_to_send, st.ahead, st.ahead));
+        }
+        if (st.behind > 0) {
+            parts.add(getResources().getQuantityString(R.plurals.gt_to_pull, st.behind, st.behind));
+        }
+        boolean neverSent = snapshot.hasRemote() && st.hasCommits && st.ahead == 0
+                && (st.upstream == null || st.upstreamGone);
+        if (neverSent) {
+            parts.add(getString(R.string.gt_sit_never_sent));
+        }
+        String primary;
+        if (!parts.isEmpty()) {
+            primary = parts.remove(0);
+        } else if (!st.hasCommits) {
+            primary = getString(R.string.gt_sit_no_commits);
+        } else if (!snapshot.hasRemote()) {
+            primary = getString(R.string.gt_sit_clean_local);
+        } else {
+            primary = getString(R.string.gt_sit_clean_sent);
+        }
+        binding.stateSituation.setText(primary);
+        if (parts.isEmpty()) {
+            binding.stateExtra.setVisibility(View.GONE);
+        } else {
+            binding.stateExtra.setVisibility(View.VISIBLE);
+            binding.stateExtra.setText(String.join(" · ", parts));
+        }
+    }
+
+    private void fillChanges(GitStatus status) {
+        LinearLayout list = binding.changesList;
+        list.removeAllViews();
+        binding.changesEmpty.setVisibility(status.changes.isEmpty() ? View.VISIBLE : View.GONE);
+        LayoutInflater inflater = LayoutInflater.from(this);
+        for (GitStatus.Change change : status.changes) {
+            ItemGitFileBinding row = ItemGitFileBinding.inflate(inflater, list, false);
+            int color;
+            int label;
+            switch (change.kind) {
+                case NEW:
+                    color = Themes.color(this, R.attr.pdOk);
+                    label = R.string.gt_badge_new;
+                    break;
+                case DELETED:
+                    color = Themes.color(this, R.attr.pdError);
+                    label = R.string.gt_badge_deleted;
+                    break;
+                case RENAMED:
+                    color = Themes.color(this, R.attr.pdMuted);
+                    label = R.string.gt_badge_renamed;
+                    break;
+                case CONFLICT:
+                    color = Themes.color(this, R.attr.pdError);
+                    label = R.string.gt_badge_conflict;
+                    break;
+                default:
+                    color = Themes.color(this, R.attr.pdAccentLight);
+                    label = R.string.gt_badge_modified;
+            }
+            row.fileBadge.setText(label);
+            row.fileBadge.setTextColor(color);
+            row.fileBadge.setBackgroundTintList(ColorStateList.valueOf(withAlpha(color, 0x2E)));
+            row.filePath.setText(change.path);
+            if (change.oldPath != null) {
+                row.fileOld.setVisibility(View.VISIBLE);
+                row.fileOld.setText(getString(R.string.gt_renamed_from, change.oldPath));
+            }
+            row.getRoot().setOnClickListener(v -> showDiff(change));
+            list.addView(row.getRoot());
+        }
+    }
+
+    private void fillHistory() {
+        LinearLayout list = binding.historyList;
+        list.removeAllViews();
+        binding.historyEmpty.setVisibility(snapshot.history.isEmpty() ? View.VISIBLE : View.GONE);
+        LayoutInflater inflater = LayoutInflater.from(this);
+        long now = System.currentTimeMillis() / 1000;
+        for (GitHistory.Entry e : snapshot.history) {
+            ItemGitCommitBinding row = ItemGitCommitBinding.inflate(inflater, list, false);
+            row.commitHash.setText(e.hash);
+            row.commitMessage.setText(e.message);
+            row.commitMeta.setText(e.author + " · " + GitHistory.relative(now, e.timeSeconds));
+            list.addView(row.getRoot());
+        }
+    }
+
+    private void fillSettings() {
+        binding.setIdentityValue.setText(snapshot.hasIdentity()
+                ? snapshot.name + " <" + snapshot.email + ">" : getString(R.string.gt_not_set));
+        String pretty = GitStatus.prettyRemote(snapshot.remote);
+        binding.setRemoteValue.setText(pretty == null ? getString(R.string.gt_not_set) : pretty);
+        binding.setTokenValue.setText(Git.hasGitHubToken(linux.getRootfs())
+                ? R.string.gt_set_token_saved : R.string.gt_set_token_none);
+    }
+
+    /** Liga/desliga botões conforme o estado e se há algo rodando. */
+    private void updateControls() {
+        boolean busy = active > 0;
         binding.progress.setVisibility(busy ? View.VISIBLE : View.INVISIBLE);
         if (busy) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
-        List<View> buttons = new ArrayList<>();
-        buttons.add(binding.btnInit);
-        buttons.add(binding.btnCommit);
-        buttons.add(binding.btnStatus);
-        buttons.add(binding.btnLog);
-        buttons.add(binding.btnRemote);
-        buttons.add(binding.btnPull);
-        buttons.add(binding.btnPush);
-        for (View b : buttons) {
-            b.setEnabled(!busy);
+        boolean loaded = snapshot != null;
+        boolean identity = loaded && snapshot.hasIdentity();
+        boolean remote = loaded && snapshot.hasRemote();
+        GitStatus st = loaded ? snapshot.status : GitStatus.empty();
+
+        binding.btnInit.setEnabled(!busy);
+        binding.btnIdentity.setEnabled(!busy);
+        binding.btnRemote.setEnabled(!busy);
+        binding.btnSetIdentity.setEnabled(!busy);
+        binding.btnSetRemote.setEnabled(!busy);
+        binding.btnSetToken.setEnabled(!busy);
+
+        boolean hasMessage = !binding.commitMessage.getText().toString().trim().isEmpty();
+        binding.btnCommit.setEnabled(!busy && identity && hasMessage && !st.changes.isEmpty());
+        binding.commitHint.setVisibility(loaded && !identity ? View.VISIBLE : View.GONE);
+
+        binding.btnPush.setEnabled(!busy && remote && st.hasCommits);
+        binding.btnPull.setEnabled(!busy && remote);
+        binding.btnPush.setText(st.ahead > 0
+                ? getString(R.string.gt_push_button_n, st.ahead) : getString(R.string.gt_push_button));
+        binding.btnPull.setText(st.behind > 0
+                ? getString(R.string.gt_pull_button_n, st.behind) : getString(R.string.gt_pull_button));
+        if (!remote) {
+            binding.syncHint.setText(R.string.gt_sync_no_remote);
+        } else if (!st.hasCommits) {
+            binding.syncHint.setText(R.string.gt_sync_no_commits);
+        } else {
+            binding.syncHint.setText(R.string.gt_sync_hint);
         }
-        invalidateOptionsMenu();
     }
 
-    private void refreshState() {
-        boolean repo = Git.isRepository(project);
-        binding.btnInit.setVisibility(repo ? View.GONE : View.VISIBLE);
-        binding.repoActions.setVisibility(repo ? View.VISIBLE : View.GONE);
-        binding.gitState.setText(repo ? R.string.git_state_repo : R.string.git_state_no_repo);
+    // ---------------------------------------------------------------- erros
+
+    private void clearError() {
+        binding.cardError.setVisibility(View.GONE);
     }
 
-    private void appendOutput(String line) {
+    private void showError(GitErrors.Kind kind) {
+        int title;
+        int text;
+        switch (kind) {
+            case AUTH:
+                title = R.string.gt_err_auth_title;
+                text = R.string.gt_err_auth_text;
+                break;
+            case NON_FAST_FORWARD:
+                title = R.string.gt_err_nff_title;
+                text = R.string.gt_err_nff_text;
+                break;
+            case REPO_NOT_FOUND:
+                title = R.string.gt_err_notfound_title;
+                text = R.string.gt_err_notfound_text;
+                break;
+            case NO_NETWORK:
+                title = R.string.gt_err_network_title;
+                text = R.string.gt_err_network_text;
+                break;
+            case TIMEOUT:
+                title = R.string.gt_err_timeout_title;
+                text = R.string.gt_err_timeout_text;
+                break;
+            case CONFLICT:
+                title = R.string.gt_err_conflict_title;
+                text = R.string.gt_err_conflict_text;
+                break;
+            case LOCAL_CHANGES:
+                title = R.string.gt_err_local_title;
+                text = R.string.gt_err_local_text;
+                break;
+            case NO_REMOTE_BRANCH:
+                title = R.string.gt_err_noremote_title;
+                text = R.string.gt_err_noremote_text;
+                break;
+            case NO_COMMITS:
+                title = R.string.gt_err_nocommits_title;
+                text = R.string.gt_err_nocommits_text;
+                break;
+            case NO_IDENTITY:
+                title = R.string.gt_err_identity_title;
+                text = R.string.gt_err_identity_text;
+                break;
+            case NOTHING_TO_COMMIT:
+                title = R.string.gt_err_nothing_title;
+                text = R.string.gt_err_nothing_text;
+                break;
+            default:
+                title = R.string.gt_err_other_title;
+                text = R.string.gt_err_other_text;
+        }
+        binding.errorTitle.setText(title);
+        binding.errorTitle.setTextColor(Themes.color(this, R.attr.pdError));
+        binding.errorText.setText(text);
+        binding.cardError.setVisibility(View.VISIBLE);
+        binding.scroll.post(() -> binding.scroll.smoothScrollTo(0, 0));
+    }
+
+    // ------------------------------------------------------------- detalhes
+
+    private void setDetailsOpen(boolean open) {
+        binding.detailsOutput.setVisibility(open ? View.VISIBLE : View.GONE);
+        binding.detailsChevron.setImageResource(open ? R.drawable.ic_chevron_up : R.drawable.ic_chevron_down);
+    }
+
+    private void appendDetails(String line) {
         batcher.flush();
-        appendRaw(line + "\n");
+        appendDetailsRaw(line + "\n");
     }
 
-    private void appendRaw(String text) {
-        output.append(text);
-        if (output.length() > MAX_OUTPUT_CHARS) {
-            output.delete(0, output.length() - MAX_OUTPUT_CHARS);
+    private void appendDetailsRaw(String text) {
+        details.append(text);
+        if (details.length() > MAX_DETAILS_CHARS) {
+            details.delete(0, details.length() - MAX_DETAILS_CHARS);
         }
-        binding.output.setText(output);
-        Scrolls.scrollToBottom(binding.outputScroll);
+        binding.detailsOutput.setText(details);
     }
 
-    // --------------------------------------------------------- configuração
+    // ----------------------------------------------------------------- diff
 
-    /** Nome e e-mail que aparecem nos commits. */
+    private void showDiff(GitStatus.Change change) {
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        DialogGitDiffBinding d = DialogGitDiffBinding.inflate(getLayoutInflater());
+        d.diffTitle.setText(change.path);
+        d.diffText.setText(R.string.gt_diff_loading);
+        d.diffText.setPadding(dp(16), dp(12), dp(16), dp(24));
+        d.diffClose.setOnClickListener(v -> dialog.dismiss());
+        int height = Math.round(getResources().getDisplayMetrics().heightPixels * 0.8f);
+        d.getRoot().setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, height));
+        dialog.setContentView(d.getRoot());
+        dialog.getBehavior().setSkipCollapsed(true);
+        dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+        dialog.show();
+
+        String command = change.kind == GitStatus.Kind.NEW
+                ? Git.diffNewFile(change.path)
+                : Git.diffFile(change.path, change.oldPath);
+        exec(Git.inProject(linuxPath(), command), false, (code, lines) -> {
+            List<String> clean = new ArrayList<>();
+            for (String l : lines) {
+                clean.add(GitErrors.redact(l));
+            }
+            d.diffText.setText(renderDiff(GitDiff.parse(clean)));
+        });
+    }
+
+    private CharSequence renderDiff(List<GitDiff.Line> lines) {
+        if (lines.isEmpty()) {
+            return getString(R.string.gt_diff_empty);
+        }
+        int ok = Themes.color(this, R.attr.pdOk);
+        int error = Themes.color(this, R.attr.pdError);
+        int accent = Themes.color(this, R.attr.pdAccentLight);
+        int text = Themes.color(this, R.attr.pdText);
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        for (GitDiff.Line line : lines) {
+            int start = sb.length();
+            sb.append(line.text.isEmpty() ? " " : line.text).append('\n');
+            int fg;
+            switch (line.type) {
+                case ADDED:
+                    fg = ok;
+                    sb.setSpan(new BackgroundColorSpan(withAlpha(ok, 0x26)), start, sb.length() - 1,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    break;
+                case REMOVED:
+                    fg = error;
+                    sb.setSpan(new BackgroundColorSpan(withAlpha(error, 0x26)), start, sb.length() - 1,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    break;
+                case HUNK:
+                    fg = accent;
+                    break;
+                default:
+                    fg = text;
+            }
+            sb.setSpan(new ForegroundColorSpan(fg), start, sb.length() - 1,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
+    }
+
+    // ---------------------------------------------------------------- ajustes
+
     private void editIdentity() {
-        EditText name = field(R.string.git_identity_name, InputType.TYPE_TEXT_VARIATION_PERSON_NAME);
-        EditText email = field(R.string.git_identity_email, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        EditText name = field(R.string.gt_identity_name, InputType.TYPE_TEXT_VARIATION_PERSON_NAME);
+        EditText email = field(R.string.gt_identity_email, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        if (snapshot != null) {
+            name.setText(snapshot.name);
+            email.setText(snapshot.email);
+        }
         new AlertDialog.Builder(this)
-                .setTitle(R.string.git_identity)
+                .setTitle(R.string.gt_identity_title)
                 .setView(column(name, email))
-                .setPositiveButton(R.string.ok, (d, w) -> {
-                    String n = name.getText().toString().trim();
-                    String e = email.getText().toString().trim();
-                    if (!n.isEmpty() && !e.isEmpty()) {
-                        run(Git.setIdentity(n, e), code -> { });
-                    }
-                })
+                .setPositiveButton(R.string.gt_ok, (dlg, w) ->
+                        saveIdentity(name.getText().toString(), email.getText().toString()))
                 .setNegativeButton(R.string.cancel, null)
                 .show();
-        // Preenche com o que já estiver configurado.
-        executor.execute(() -> {
-            List<String> lines = new ArrayList<>();
-            try {
-                linux.run(Git.readIdentity(), lines::add);
-            } catch (IOException | InterruptedException | RuntimeException ignored) {
-                return;
-            }
-            String[] identity = Git.parseIdentity(lines);
-            runOnUiThread(() -> {
-                if (!identity[0].isEmpty() && name.getText().length() == 0) {
-                    name.setText(identity[0]);
-                }
-                if (!identity[1].isEmpty() && email.getText().length() == 0) {
-                    email.setText(identity[1]);
-                }
-            });
-        });
+    }
+
+    private void editRemote() {
+        String current = snapshot != null ? snapshot.remote : "";
+        Dialogs.askText(this, R.string.gt_set_remote, R.string.gt_remote_url_hint,
+                current.isEmpty() ? null : current, url -> connect(url, "", ""));
     }
 
     /** Usuário e token do GitHub, para push e pull de repositórios privados. */
     private void editToken() {
         File rootfs = linux.getRootfs();
-        EditText user = field(R.string.git_token_user, InputType.TYPE_TEXT_VARIATION_NORMAL);
-        EditText token = field(R.string.git_token_value, InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        EditText user = field(R.string.gt_token_user_hint, InputType.TYPE_TEXT_VARIATION_NORMAL);
+        EditText token = field(R.string.gt_token_hint, InputType.TYPE_TEXT_VARIATION_PASSWORD);
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle(R.string.git_token)
-                .setMessage(R.string.git_token_help)
+                .setTitle(R.string.gt_set_token)
+                .setMessage(R.string.gt_token_what)
                 .setView(column(user, token))
-                .setPositiveButton(R.string.ok, (d, w) -> {
+                .setPositiveButton(R.string.gt_ok, (dlg, w) -> {
                     String u = user.getText().toString().trim();
                     String t = token.getText().toString().trim();
                     if (u.isEmpty() || t.isEmpty()) {
+                        Toast.makeText(this, R.string.gt_token_need_user, Toast.LENGTH_LONG).show();
                         return;
                     }
                     try {
                         Git.saveGitHubToken(rootfs, u, t);
-                        appendOutput(getString(R.string.git_token_saved));
+                        Toast.makeText(this, R.string.gt_set_token_saved, Toast.LENGTH_SHORT).show();
+                        render();
                     } catch (IOException e) {
                         Dialogs.error(this, e);
                     }
                 })
                 .setNegativeButton(R.string.cancel, null);
         if (Git.hasGitHubToken(rootfs)) {
-            builder.setNeutralButton(R.string.git_token_remove, (d, w) -> {
+            builder.setNeutralButton(R.string.gt_set_token_remove, (dlg, w) -> {
                 Git.removeGitHubToken(rootfs);
-                appendOutput(getString(R.string.git_token_removed));
+                Toast.makeText(this, R.string.gt_set_token_removed, Toast.LENGTH_SHORT).show();
+                render();
             });
         }
         builder.show();
@@ -317,11 +776,19 @@ public class GitActivity extends BaseActivity {
     private View column(View... views) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        int pad = dp(20);
         box.setPadding(pad, pad / 2, pad, 0);
         for (View v : views) {
             box.addView(v);
         }
         return box;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (color & 0x00FFFFFF) | (alpha << 24);
     }
 }

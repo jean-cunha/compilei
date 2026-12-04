@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gt_title">Git</string>
+    <string name="gt_back">Voltar</string>
+    <string name="gt_clone_title">Baixando %1$s</string>
+    <string name="gt_cloning">Baixando %1$s do GitHub…</string>
+    <string name="gt_clone_done">Projeto \"%1$s\" criado. Volte e abra ele na lista de projetos.</string>
+    <string name="gt_clone_failed">Não deu para baixar o projeto</string>
+    <string name="gt_clone_back">Voltar para os projetos</string>
+
+    <!-- Cartão de estado -->
+    <string name="gt_branch_none">sem ramo</string>
+    <string name="gt_branch_detached">HEAD solto</string>
+    <string name="gt_remote_none">não conectado ao GitHub</string>
+    <string name="gt_remote_to">envia para %1$s</string>
+    <string name="gt_no_repo_state">Sem Git</string>
+    <string name="gt_loading">Lendo o projeto…</string>
+    <string name="gt_sit_no_git">Este projeto ainda não usa Git</string>
+    <string name="gt_sit_conflict">Resolva os conflitos para continuar</string>
+    <string name="gt_sit_clean_sent">Tudo salvo e enviado</string>
+    <string name="gt_sit_clean_local">Tudo salvo (só neste celular)</string>
+    <string name="gt_sit_never_sent">Nada enviado ao GitHub ainda</string>
+    <string name="gt_sit_no_commits">Nenhuma versão salva ainda</string>
+    <plurals name="gt_changed_files">
+        <item quantity="one">%d arquivo alterado</item>
+        <item quantity="other">%d arquivos alterados</item>
+    </plurals>
+    <plurals name="gt_conflict_files">
+        <item quantity="one">%d arquivo em conflito</item>
+        <item quantity="other">%d arquivos em conflito</item>
+    </plurals>
+    <plurals name="gt_to_send">
+        <item quantity="one">%d versão para enviar</item>
+        <item quantity="other">%d versões para enviar</item>
+    </plurals>
+    <plurals name="gt_to_pull">
+        <item quantity="one">%d versão nova no GitHub para baixar</item>
+        <item quantity="other">%d versões novas no GitHub para baixar</item>
+    </plurals>
+
+    <!-- Passos -->
+    <string name="gt_init_title">Começar a usar Git</string>
+    <string name="gt_init_text">Este projeto ainda não usa Git. O Git guarda versões do seu código e envia para o GitHub.</string>
+    <string name="gt_init_button">Começar a usar Git</string>
+
+    <string name="gt_identity_title">Quem é você?</string>
+    <string name="gt_identity_text">Cada versão salva leva seu nome e e-mail, para saber quem mudou o quê. Fica só neste celular.</string>
+    <string name="gt_identity_name">Seu nome</string>
+    <string name="gt_identity_email">Seu e-mail</string>
+    <string name="gt_identity_save">Guardar nome e e-mail</string>
+    <string name="gt_identity_invalid">Preencha o nome e um e-mail válido.</string>
+    <string name="gt_identity_saved">Nome e e-mail guardados.</string>
+
+    <string name="gt_remote_title">Conectar ao GitHub</string>
+    <string name="gt_remote_text">Para guardar o projeto na internet: entre em github.com, toque em New repository e crie um repositório vazio (sem README). Depois cole aqui o endereço dele.</string>
+    <string name="gt_remote_url_hint">https://github.com/usuario/repo</string>
+    <string name="gt_token_what">Para enviar, o GitHub pede um token, que é uma senha só para este app. Gere em github.com → Settings → Developer settings → Personal access tokens, marcando acesso ao repositório (Contents: leitura e escrita). Ele fica guardado só neste celular.</string>
+    <string name="gt_token_user_hint">Seu usuário no GitHub</string>
+    <string name="gt_token_hint">Token (ghp_… ou github_pat_…)</string>
+    <string name="gt_token_saved_info">Token do GitHub já guardado neste celular.</string>
+    <string name="gt_remote_connect">Conectar</string>
+    <string name="gt_remote_invalid">Cole o endereço do repositório, como https://github.com/usuario/repo</string>
+    <string name="gt_token_need_user">Para guardar o token, preencha também o usuário do GitHub.</string>
+    <string name="gt_remote_connected">Conectado ao GitHub.</string>
+
+    <!-- Alterações -->
+    <string name="gt_section_changes">Alterações</string>
+    <string name="gt_changes_empty">Nenhuma alteração. Quando você mexer em um arquivo, ele aparece aqui.</string>
+    <string name="gt_badge_new">Novo</string>
+    <string name="gt_badge_modified">Modificado</string>
+    <string name="gt_badge_deleted">Apagado</string>
+    <string name="gt_badge_renamed">Renomeado</string>
+    <string name="gt_badge_conflict">Conflito</string>
+    <string name="gt_diff_empty">Sem diferenças para mostrar.</string>
+    <string name="gt_diff_loading">Carregando…</string>
+    <string name="gt_diff_close">Fechar</string>
+    <string name="gt_renamed_from">era %1$s</string>
+
+    <!-- Salvar versão -->
+    <string name="gt_section_commit">Salvar versão</string>
+    <string name="gt_commit_text">Uma versão guarda tudo o que mudou, com uma mensagem dizendo o que você fez.</string>
+    <string name="gt_commit_hint">O que você mudou? Ex.: Adiciona tela de login</string>
+    <string name="gt_commit_button">Salvar versão (commit)</string>
+    <string name="gt_commit_need_identity">Antes, preencha seu nome e e-mail no passo acima.</string>
+    <string name="gt_commit_saved">Versão salva.</string>
+
+    <!-- Sincronizar -->
+    <string name="gt_section_sync">Sincronizar com o GitHub</string>
+    <string name="gt_push_button">Enviar para o GitHub (push)</string>
+    <string name="gt_pull_button">Baixar do GitHub (pull)</string>
+    <string name="gt_push_button_n">Enviar para o GitHub (push) · %1$d</string>
+    <string name="gt_pull_button_n">Baixar do GitHub (pull) · %1$d</string>
+    <string name="gt_sync_no_remote">Conecte ao GitHub no passo acima para enviar e baixar versões.</string>
+    <string name="gt_sync_no_commits">Salve uma versão antes de enviar.</string>
+    <string name="gt_sync_hint">Enviar manda suas versões para o GitHub. Baixar traz as versões que estão lá e ainda não estão aqui.</string>
+    <string name="gt_pushed">Versões enviadas para o GitHub.</string>
+    <string name="gt_pulled">Tudo baixado do GitHub.</string>
+
+    <!-- Histórico -->
+    <string name="gt_section_history">Histórico</string>
+    <string name="gt_history_empty">Nenhuma versão salva ainda.</string>
+    <string name="gt_history_meta">%1$s · %2$s · %3$s</string>
+
+    <!-- Ajustes -->
+    <string name="gt_section_settings">Ajustes</string>
+    <string name="gt_set_identity">Nome e e-mail</string>
+    <string name="gt_set_remote">Endereço no GitHub</string>
+    <string name="gt_set_token">Token do GitHub</string>
+    <string name="gt_set_change">Mudar</string>
+    <string name="gt_set_token_saved">Guardado neste celular</string>
+    <string name="gt_set_token_none">Não guardado</string>
+    <string name="gt_set_token_remove">Remover</string>
+    <string name="gt_set_token_removed">Token removido.</string>
+    <string name="gt_not_set">não definido</string>
+    <string name="gt_ok">Salvar</string>
+
+    <!-- Erros -->
+    <string name="gt_details">Detalhes técnicos</string>
+    <string name="gt_details_empty">Nada para mostrar ainda.</string>
+    <string name="gt_error_see_details">Ver detalhes</string>
+    <string name="gt_busy">Aguarde a ação atual terminar.</string>
+    <string name="gt_err_auth_title">O GitHub não aceitou seu login</string>
+    <string name="gt_err_auth_text">O token pode estar errado, vencido ou sem permissão neste repositório. Gere um token novo em github.com → Settings → Developer settings → Personal access tokens e troque em Ajustes.</string>
+    <string name="gt_err_nff_title">O GitHub tem versões que você ainda não tem</string>
+    <string name="gt_err_nff_text">Baixe as mudanças antes de enviar: toque em \"Baixar do GitHub (pull)\" e depois envie de novo.</string>
+    <string name="gt_err_notfound_title">Repositório não encontrado</string>
+    <string name="gt_err_notfound_text">Confira o endereço em Ajustes. Se o repositório for privado, confira também se o token tem acesso a ele.</string>
+    <string name="gt_err_network_title">Sem conexão com a internet</string>
+    <string name="gt_err_network_text">Não deu para falar com o GitHub. Verifique o Wi-Fi ou os dados móveis e tente de novo.</string>
+    <string name="gt_err_timeout_title">O GitHub demorou demais para responder</string>
+    <string name="gt_err_timeout_text">Verifique sua internet e tente de novo.</string>
+    <string name="gt_err_conflict_title">Conflito: os dois lados mudaram o mesmo trecho</string>
+    <string name="gt_err_conflict_text">Abra os arquivos marcados como Conflito. Procure as marcas &lt;&lt;&lt;&lt;&lt;&lt;&lt;, =======, &gt;&gt;&gt;&gt;&gt;&gt;&gt;, escolha o que fica e apague as marcas. Depois toque em \"Salvar versão\".</string>
+    <string name="gt_err_local_title">Há alterações ainda não salvas</string>
+    <string name="gt_err_local_text">Salve uma versão com o que você mudou e tente baixar de novo.</string>
+    <string name="gt_err_noremote_title">O GitHub ainda não tem este ramo</string>
+    <string name="gt_err_noremote_text">É normal num repositório novo. Toque em \"Enviar para o GitHub (push)\" primeiro.</string>
+    <string name="gt_err_nocommits_title">Ainda não há versões para enviar</string>
+    <string name="gt_err_nocommits_text">Salve uma versão primeiro, com o botão \"Salvar versão\".</string>
+    <string name="gt_err_identity_title">Faltam seu nome e e-mail</string>
+    <string name="gt_err_identity_text">Preencha o passo \"Quem é você?\" e tente de novo.</string>
+    <string name="gt_err_nothing_title">Não há nada para salvar</string>
+    <string name="gt_err_nothing_text">Nenhum arquivo foi alterado desde a última versão.</string>
+    <string name="gt_err_other_title">O Git não conseguiu terminar</string>
+    <string name="gt_err_other_text">Toque em \"Ver detalhes\" para ler a mensagem do Git. Se não entender, copie e pesquise.</string>
+    <string name="gt_init_done">Git ativado neste projeto.</string>
+    <string name="gt_loaded_hint">Toque no cartão para verificar o GitHub.</string>
+</resources>

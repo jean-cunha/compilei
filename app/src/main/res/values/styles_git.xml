@@ -1,0 +1,46 @@
+<resources>
+    <style name="Linha.Git.CardTitle" parent="Linha.Title">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Linha.Git.Body" parent="">
+        <item name="android:textColor">?attr/pdText</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+
+    <style name="Linha.Git.Hint" parent="">
+        <item name="android:textColor">?attr/pdMuted</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+
+    <style name="Linha.Git.Input" parent="">
+        <item name="android:background">@drawable/bg_search</item>
+        <item name="android:textColor">?attr/pdText</item>
+        <item name="android:textColorHint">?attr/pdMuted</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:importantForAutofill">no</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <style name="Linha.Git.PrimaryButton" parent="Widget.MaterialComponents.Button.UnelevatedButton">
+        <item name="backgroundTint">@color/git_button_primary</item>
+        <item name="android:textColor">@color/git_button_primary_text</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="Linha.Git.SecondaryButton" parent="Widget.Linha.PanelButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="backgroundTint">@color/git_button_secondary</item>
+        <item name="android:textColor">@color/git_button_secondary_text</item>
+    </style>
+</resources>

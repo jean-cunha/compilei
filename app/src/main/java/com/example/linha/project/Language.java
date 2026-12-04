@@ -334,6 +334,12 @@ public enum Language {
         }
     }
 
+    /** Instala o Maven (e o JDK que ele usa) na primeira vez. */
+    public static String mavenInstallSnippet() {
+        return install("command -v mvn", "maven " + Maven.jdkPackage(), "/tmp/apk-maven.log",
+                "> Instalando o Maven (só na primeira vez)...");
+    }
+
     private static String install(String check, String pkgs, String log, String message) {
         // Instala; se o binário ainda não roda (ex.: hard links no proot), tenta apk fix.
         String test = "{ " + check + "; } > /dev/null 2>&1";

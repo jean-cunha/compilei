@@ -2,6 +2,7 @@ package com.example.linha.ui;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
 import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
@@ -9,6 +10,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.app.NotificationManagerCompat;
@@ -22,7 +25,9 @@ import com.example.linha.linux.LinuxService;
 import com.example.linha.linux.ProotEnvironment;
 import com.example.linha.project.Git;
 import com.example.linha.project.Gui;
+import com.example.linha.project.Importer;
 import com.example.linha.project.Language;
+import com.example.linha.project.Maven;
 import com.example.linha.project.Projects;
 
 import java.io.File;
@@ -52,6 +57,15 @@ public class ProjectsActivity extends BaseActivity {
     private int refreshGeneration;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ExecutorService infoExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService importExecutor = Executors.newSingleThreadExecutor();
+
+    /** Seletor de pastas do Android: o projeto inteiro vem de uma pasta do celular. */
+    private final ActivityResultLauncher<Uri> folderPicker =
+            registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(),
+                    this::importFolder);
+    /** Seletor de arquivos: o projeto vem de um .zip. */
+    private final ActivityResultLauncher<String[]> zipPicker =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::importZip);
 
     @Override
     protected boolean usesOwnTopBar() {
@@ -86,7 +100,7 @@ public class ProjectsActivity extends BaseActivity {
         adapter = new ProjectAdapter();
         binding.list.setLayoutManager(new LinearLayoutManager(this));
         binding.list.setAdapter(adapter);
-        binding.fabNew.setOnClickListener(v -> chooseLanguage());
+        binding.fabNew.setOnClickListener(v -> chooseStart());
     }
 
     private void addShortcut(int icon, int label, Runnable action) {
@@ -106,6 +120,7 @@ public class ProjectsActivity extends BaseActivity {
         super.onDestroy();
         executor.shutdown();
         infoExecutor.shutdownNow();
+        importExecutor.shutdownNow();
     }
 
     @Override
@@ -140,11 +155,113 @@ public class ProjectsActivity extends BaseActivity {
                 .show();
     }
 
+    /** Primeiro: criar um projeto novo ou trazer um do celular. */
+    private void chooseStart() {
+        String[] options = {getString(R.string.project_start_new),
+                getString(R.string.project_start_folder), getString(R.string.project_start_zip)};
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.project_start_title)
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        chooseLanguage();
+                    } else if (which == 1) {
+                        folderPicker.launch(null);
+                    } else {
+                        zipPicker.launch(new String[]{"application/zip",
+                                "application/x-zip-compressed", "application/octet-stream"});
+                    }
+                })
+                .show();
+    }
+
+    /** Copia a pasta escolhida para a pasta de projetos, em segundo plano. */
+    private void importFolder(Uri tree) {
+        if (tree == null) {
+            return;
+        }
+        ImportProgress progress = new ImportProgress(this, R.string.import_project_progress);
+        progress.show();
+        importExecutor.execute(() -> {
+            File dest = null;
+            try {
+                String name = Importer.projectName(
+                        PhoneImport.treeName(getContentResolver(), tree), projectsDir);
+                dest = new File(projectsDir, name);
+                int n = PhoneImport.copyTree(getContentResolver(), tree, dest, (count, path) -> {
+                    if (progress.isCancelled()) {
+                        throw new IOException(getString(R.string.import_cancelled));
+                    }
+                    progress.update(getString(R.string.import_copying, count, path));
+                });
+                finishImport(progress, dest, n, null);
+            } catch (IOException e) {
+                if (dest != null) {
+                    Projects.delete(dest);
+                }
+                finishImport(progress, null, 0, e);
+            }
+        });
+    }
+
+    /** Extrai o .zip escolhido numa pasta nova de projeto, em segundo plano. */
+    private void importZip(Uri uri) {
+        if (uri == null) {
+            return;
+        }
+        ImportProgress progress = new ImportProgress(this, R.string.import_project_progress);
+        progress.show();
+        importExecutor.execute(() -> {
+            File dest = null;
+            File tmp = null;
+            try {
+                String raw = PhoneImport.displayName(getContentResolver(), uri);
+                String name = Importer.projectName(raw, projectsDir);
+                tmp = File.createTempFile("import", ".zip", getCacheDir());
+                PhoneImport.copyUriToFile(getContentResolver(), uri, tmp);
+                dest = new File(projectsDir, name);
+                int n = Importer.extractZip(tmp, dest, true, (count, path) -> {
+                    if (progress.isCancelled()) {
+                        throw new IOException(getString(R.string.import_cancelled));
+                    }
+                    progress.update(getString(R.string.import_copying, count, path));
+                });
+                finishImport(progress, dest, n, null);
+            } catch (IOException e) {
+                if (dest != null) {
+                    Projects.delete(dest);
+                }
+                finishImport(progress, null, 0, e);
+            } finally {
+                if (tmp != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                }
+            }
+        });
+    }
+
+    private void finishImport(ImportProgress progress, File project, int files, IOException error) {
+        progress.dismiss();
+        runOnUiThread(() -> {
+            if (isDestroyed()) {
+                return;
+            }
+            if (error != null) {
+                Dialogs.error(this, error);
+                return;
+            }
+            refresh();
+            android.widget.Toast.makeText(this, getString(R.string.import_project_done,
+                    project.getName(), files), android.widget.Toast.LENGTH_LONG).show();
+            open(project);
+        });
+    }
+
     /** Primeiro a linguagem, depois o nome do projeto. */
     private void chooseLanguage() {
         Language[] all = Language.values();
         List<Gui.Template> templates = Gui.templates();
-        String[] labels = new String[all.length + templates.size()];
+        String[] labels = new String[all.length + templates.size() + 1];
         for (int i = 0; i < all.length; i++) {
             labels[i] = all[i].label;
         }
@@ -152,17 +269,29 @@ public class ProjectsActivity extends BaseActivity {
         for (int i = 0; i < templates.size(); i++) {
             labels[all.length + i] = templates.get(i).label;
         }
+        // Por último, o modelo com Maven (baixa bibliotecas de repositórios).
+        labels[all.length + templates.size()] = "Java com Maven";
         new AlertDialog.Builder(this)
                 .setTitle(R.string.project_language)
                 .setItems(labels, (d, which) -> Dialogs.askText(this, R.string.project_new,
                         R.string.project_name_hint, null, name -> {
                             if (which < all.length) {
                                 create(name, all[which]);
+                            } else if (which == all.length + templates.size()) {
+                                createMaven(name);
                             } else {
                                 createFromTemplate(name, templates.get(which - all.length));
                             }
                         }))
                 .show();
+    }
+
+    private void createMaven(String name) {
+        try {
+            open(Maven.create(projectsDir, name));
+        } catch (IOException e) {
+            Dialogs.error(this, e);
+        }
     }
 
     private void createFromTemplate(String name, Gui.Template template) {
