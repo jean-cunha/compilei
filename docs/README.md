@@ -2,7 +2,7 @@
 
 IDE para Android, feita em Java, para programar, compilar e executar projetos Java direto no celular, com um ambiente Linux embutido no próprio app.
 
-> **Status:** versão 0.11.0 (264 testes automáticos passando). Novidades: menu "+" no painel de arquivos (Novo arquivo, Nova pasta com subpastas, Importar do celular); importar projeto inteiro (pasta ou .zip) e arquivos soltos do celular, com .jar indo para lib/ (decisão 039); projetos Maven com pom.xml executam pelo Maven, que baixa as dependências (040); tela do Git refeita com estado, passo a passo, alterações com diff, histórico e erros explicados (041). Testado no emulador (0.11.0: Git do início ao push, Maven com Gson e commons-lang3, zip importado, pasta recursos/imagens). Falta conferir no celular arm64 e push num GitHub real com token. Antes: 0.10.0 trouxe janelas em Python/C/Lua, sudo/apt, tema na primeira abertura, Configurações e visual novo.
+> **Status:** versão 0.12.0 (285 testes automáticos passando). Novidades: Maven completo e Spring Boot (decisão 043) — pom.xml em subpasta e multi-módulo, classe @SpringBootApplication escolhida sozinha, JDK 17/21/25 conforme o pom, progresso dos downloads, erros do Maven contados, prévia web aberta quando o Tomcat sobe e modelo "Spring Boot (web)"; assinatura fixa para atualizar por cima (042). Testado no emulador (0.12.0 instalada por cima da 0.11.0 mantendo os projetos; Spring Boot 3.5 respondendo na prévia; Java comum com javac). Falta conferir no celular arm64. Antes: 0.11.0 trouxe pastas, importar do celular, Maven básico e Git guiado.
 
 ## Por que existe
 

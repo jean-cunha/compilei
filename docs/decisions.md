@@ -548,3 +548,25 @@ As sessões ficam vivas fora da tela (`TerminalSessions`) e se registram no `Lin
 **Decisão:** a tela do Git mostra um cartão de situação (ramo, para onde envia, "N arquivos alterados", "N versões para enviar/baixar"), passos para começar (iniciar, nome e e-mail, conectar ao GitHub com explicação do token), alterações com selo e diff ao tocar, "Salvar versão (commit)", "Enviar (push)"/"Baixar (pull)" e histórico. Erros comuns do git viram frases com o que fazer; a saída bruta fica em "Detalhes técnicos". Parsers puros: `GitStatus`, `GitHistory`, `GitDiff`, `GitErrors`, `GitSnapshot`.
 
 **Por quê:** o usuário achou o Git "confuso e pouco claro"; ele mostrava botões crus e a saída do git.
+
+---
+
+## 042 — Assinatura fixa e atualização por cima
+
+**Status:** aceita
+
+**Decisão:** o Gradle assina debug e release com `~/.android/compilei.keystore` (cópia da chave que assinou a 0.10 e a 0.11; SHA-256 do certificado `e84e03df…a41c`), ou com o arquivo de `COMPILEI_KEYSTORE`. A chave fica fora do repositório (`*.keystore` no `.gitignore`). Cada versão sobe o `versionCode`. Mesmo `applicationId` + mesma chave + `versionCode` maior = o Android oferece "Atualizar" e mantém os projetos.
+
+**Por quê:** o usuário quer instalar o APK novo por cima, sem perder nada. Se a chave se perder, o celular recusa a atualização e é preciso desinstalar (perdendo os projetos): guarde uma cópia do `compilei.keystore`. APKs gerados pelo GitHub Actions usam outra chave e não atualizam por cima.
+
+---
+
+## 043 — Maven completo e Spring Boot
+
+**Status:** aceita
+
+**Decisão:** o módulo Maven é o pom.xml mais próximo subindo do arquivo da main (ou até 3 níveis abaixo da raiz); com pai multi-módulo, roda `mvn -pl <módulo> -am` a partir do pai. A main preferida é a do arquivo aberto; senão a classe `@SpringBootApplication`; nunca `src/test`. `Maven.requiredJava` lê o pom e escolhe openjdk17, 21 ou 25 (instalados na primeira vez, com `JAVA_HOME`). Classpath só de runtime. Spring Boot roda com pelo menos 512 MB. A saída do mvn é filtrada (erros, avisos, "baixado: x.jar"). Quando o log diz "Tomcat/Netty/Jetty/Undertow started on port N", o editor abre a prévia em `http://127.0.0.1:N/`. Sem pom, Java continua no javac.
+
+**Por quê:** projetos Spring Boot caíam no javac e não achavam as dependências.
+
+**Atenção:** no Android, `java.util.regex` usa ICU, que exige `\}` escapado; o JVM do PC aceita `}` solto. Um padrão assim passou nos testes e quebrou no app — testar no emulador sempre.

@@ -157,6 +157,8 @@ public class EditorActivity extends BaseActivity {
     private boolean hasScreen;
     /** Já mostrou uma página nesta tela? (o atalho "Página" fica na barra de status) */
     private boolean hasWeb;
+    /** A prévia desta execução foi aberta sozinha, pela porta que o servidor avisou. */
+    private boolean webFromOutput;
     private int webRetries;
     private String webUrl;
     /** Decide quando a tela do programa volta sozinha; criado em startScreen. */
@@ -1549,6 +1551,7 @@ public class EditorActivity extends BaseActivity {
             return;
         }
         runningLanguage = target.language;
+        webFromOutput = false;
 
         final int id = ++runToken;
         if (outBatcher != null) {
@@ -1600,6 +1603,7 @@ public class EditorActivity extends BaseActivity {
             final OutputBatcher out = new OutputBatcher(text -> {
                 if (id == runToken) {
                     appendConsole(text);
+                    openWebFromOutput();
                 }
             });
             outBatcher = out;
@@ -1645,7 +1649,7 @@ public class EditorActivity extends BaseActivity {
             vnc.close();
             area.screenTitle.setText(R.string.screen_title_ended);
         }
-        if (runningLanguage == Language.WEB && hasWeb) {
+        if ((runningLanguage == Language.WEB || webFromOutput) && hasWeb) {
             area.webTitle.setText(R.string.web_title_stopped);
         }
         boolean killed = process != null && process.wasKilled();
@@ -1665,6 +1669,23 @@ public class EditorActivity extends BaseActivity {
             setStatus(R.drawable.ic_error_circle, getString(R.string.status_failed));
         } else {
             setStatusOk();
+        }
+    }
+
+    /**
+     * Servidor web do programa (Spring Boot e outros) avisou a porta na saída:
+     * abre a prévia sozinha, uma vez por execução.
+     */
+    private void openWebFromOutput() {
+        if (webFromOutput || runningLanguage == Language.WEB) {
+            return;
+        }
+        // Só o fim do console: a linha do servidor acabou de chegar.
+        int from = Math.max(0, console.length() - 2000);
+        int port = Runner.serverPortIn(console.subSequence(from, console.length()));
+        if (port > 0) {
+            webFromOutput = true;
+            showWeb(Runner.serverUrl(port));
         }
     }
 

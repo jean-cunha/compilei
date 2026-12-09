@@ -30,6 +30,9 @@ public enum Language {
     private static final Pattern GO_MAIN = Pattern.compile("(?m)^\\s*func\\s+main\\s*\\(\\s*\\)");
 
     private static final Pattern JAVAC_ERROR = Pattern.compile("(?m)^.+\\.java:\\d+: error:");
+    /** Erro de compilação no formato do Maven: {@code [ERROR] /caminho/Arquivo.java:[12,5] mensagem}. */
+    private static final Pattern MAVEN_ERROR =
+            Pattern.compile("(?m)^\\[ERROR\\] .+\\.java:\\[\\d+,\\d+\\] ");
     private static final Pattern C_ERROR =
             Pattern.compile("(?m)^[^\\s:][^:\\n]*:\\d+:\\d+: (?:fatal )?error:");
     private static final Pattern C_LINK_ERROR =
@@ -334,10 +337,20 @@ public enum Language {
         }
     }
 
-    /** Instala o Maven (e o JDK que ele usa) na primeira vez. */
+    /** Instala o Maven e o JDK 17 (o do app) na primeira vez. */
     public static String mavenInstallSnippet() {
-        return install("command -v mvn", "maven " + Maven.jdkPackage(), "/tmp/apk-maven.log",
-                "> Instalando o Maven (só na primeira vez)...");
+        return mavenInstallSnippet(Integer.parseInt(Maven.JAVA_VERSION));
+    }
+
+    /** Instala o Maven e o JDK indicado ({@code openjdk<N>-jdk}) na primeira vez. */
+    public static String mavenInstallSnippet(int jdk) {
+        String pkg = jdk == Integer.parseInt(Maven.JAVA_VERSION)
+                ? Maven.jdkPackage() : "openjdk" + jdk + "-jdk";
+        String what = jdk == Integer.parseInt(Maven.JAVA_VERSION)
+                ? "o Maven" : "o Maven e o JDK " + jdk;
+        return install("command -v mvn && [ -x " + Maven.javaHome(jdk) + "/bin/javac ]",
+                "maven " + pkg, "/tmp/apk-maven.log",
+                "> Instalando " + what + " (só na primeira vez)...");
     }
 
     private static String install(String check, String pkgs, String log, String message) {
@@ -357,7 +370,7 @@ public enum Language {
     public int countErrors(CharSequence output) {
         switch (this) {
             case JAVA:
-                return count(JAVAC_ERROR, output);
+                return count(JAVAC_ERROR, output) + count(MAVEN_ERROR, output);
             case C:
             case CPP:
                 return count(C_ERROR, output) + count(C_LINK_ERROR, output);

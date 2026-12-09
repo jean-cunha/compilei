@@ -261,7 +261,7 @@ public class ProjectsActivity extends BaseActivity {
     private void chooseLanguage() {
         Language[] all = Language.values();
         List<Gui.Template> templates = Gui.templates();
-        String[] labels = new String[all.length + templates.size() + 1];
+        String[] labels = new String[all.length + templates.size() + 2];
         for (int i = 0; i < all.length; i++) {
             labels[i] = all[i].label;
         }
@@ -271,6 +271,7 @@ public class ProjectsActivity extends BaseActivity {
         }
         // Por último, o modelo com Maven (baixa bibliotecas de repositórios).
         labels[all.length + templates.size()] = "Java com Maven";
+        labels[all.length + templates.size() + 1] = "Spring Boot (web)";
         new AlertDialog.Builder(this)
                 .setTitle(R.string.project_language)
                 .setItems(labels, (d, which) -> Dialogs.askText(this, R.string.project_new,
@@ -279,6 +280,8 @@ public class ProjectsActivity extends BaseActivity {
                                 create(name, all[which]);
                             } else if (which == all.length + templates.size()) {
                                 createMaven(name);
+                            } else if (which == all.length + templates.size() + 1) {
+                                createSpringBoot(name);
                             } else {
                                 createFromTemplate(name, templates.get(which - all.length));
                             }
@@ -289,6 +292,14 @@ public class ProjectsActivity extends BaseActivity {
     private void createMaven(String name) {
         try {
             open(Maven.create(projectsDir, name));
+        } catch (IOException e) {
+            Dialogs.error(this, e);
+        }
+    }
+
+    private void createSpringBoot(String name) {
+        try {
+            open(Maven.createSpringBoot(projectsDir, name));
         } catch (IOException e) {
             Dialogs.error(this, e);
         }

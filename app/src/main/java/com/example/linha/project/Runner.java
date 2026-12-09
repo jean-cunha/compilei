@@ -7,6 +7,8 @@ import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Escolhe o que executar num projeto e monta o comando de shell de cada
@@ -20,11 +22,18 @@ public final class Runner {
         public final File entry;
         /** Nome completo da classe; só em Java. */
         public final String mainClass;
+        /** Módulo Maven da classe (onde o {@code mvn} roda); {@code null} em Java comum. */
+        public final Maven.Module module;
 
         public Target(Language language, File entry, String mainClass) {
+            this(language, entry, mainClass, null);
+        }
+
+        public Target(Language language, File entry, String mainClass, Maven.Module module) {
             this.language = language;
             this.entry = entry;
             this.mainClass = mainClass;
+            this.module = module;
         }
     }
 
@@ -53,6 +62,12 @@ public final class Runner {
             }
         }
         Language lang = open == null ? null : Language.forRunnableFile(open.getName());
+        if (lang == Language.JAVA || lang == null) {
+            Target maven = mavenTarget(project, open);
+            if (maven != null) {
+                return maven;
+            }
+        }
         if (lang == Language.JAVA) {
             File m = Projects.findMainFile(project, open);
             if (m != null) {
@@ -111,6 +126,71 @@ public final class Runner {
         }
         return null;
     }
+
+    /**
+     * Alvo num projeto Maven (o pom pode estar numa subpasta). O arquivo aberto,
+     * se tiver {@code main} e não for de {@code src/test}, vence; senão vale a
+     * classe com {@code @SpringBootApplication} (ou a primeira com {@code main})
+     * de {@code src/main/java} do módulo do arquivo aberto, do pom da raiz ou do
+     * primeiro pom até 3 níveis abaixo. Devolve {@code null} se não é Maven.
+     */
+    private static Target mavenTarget(File project, File open) throws IOException {
+        if (open != null && open.getName().endsWith(".java") && !Maven.isTestSource(project, open)
+                && Language.JAVA.hasMain(readSafe(open))) {
+            Maven.Module m = Maven.findModule(project, open);
+            return m == null ? null : new Target(Language.JAVA, open, Projects.mainClassOf(open), m);
+        }
+        List<File> dirs = new ArrayList<>();
+        if (open != null) {
+            Maven.Module m = Maven.findModule(project, open);
+            if (m != null) {
+                dirs.add(m.dir);
+            }
+        }
+        if (Maven.isMaven(project)) {
+            if (!dirs.contains(project)) {
+                dirs.add(project);
+            }
+        } else if (!Maven.isGradle(project)) {
+            dirs.addAll(Maven.findPomDirsBelow(project));
+        }
+        for (File dir : dirs) {
+            Maven.MainFound found = Maven.findMain(project, dir);
+            if (found != null) {
+                Maven.Module m = Maven.findModule(project, found.file);
+                return new Target(Language.JAVA, found.file, Projects.mainClassOf(found.file), m);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Porta do servidor web que o programa avisou na saída (Tomcat, Netty, Jetty
+     * ou Undertow, como no Spring Boot), ou 0 se ainda não avisou.
+     */
+    public static int serverPortIn(CharSequence output) {
+        Matcher m = SERVER_PORT.matcher(output);
+        while (m.find()) {
+            try {
+                int port = Integer.parseInt(m.group(1));
+                if (port >= 1 && port <= 65535) {
+                    return port;
+                }
+            } catch (NumberFormatException ignored) {
+                // número enorme: não é porta
+            }
+        }
+        return 0;
+    }
+
+    /** Endereço da prévia de um servidor que o programa abriu numa porta. */
+    public static String serverUrl(int port) {
+        return "http://127.0.0.1:" + port + "/";
+    }
+
+    /** O número precisa ser seguido de algo, para não ler uma porta cortada no meio. */
+    private static final Pattern SERVER_PORT = Pattern.compile(
+            "(?:Tomcat|Netty|Jetty|Undertow) started on port(?:\\(s\\))?:?\\s+(\\d+)(?=[\\s(,])");
 
     /**
      * Alvo Web para o arquivo aberto: {@code .html} ele mesmo; {@code .css}
@@ -250,9 +330,10 @@ public final class Runner {
     public static String buildCommand(File project, String linuxProjectPath, Target t,
                                       int maxMemoryMb, String screenSize) throws IOException {
         if (t.language == Language.JAVA) {
-            if (Maven.isMaven(project)) {
-                return Maven.buildRunCommand(project, linuxProjectPath, t.mainClass, maxMemoryMb,
-                        screenSize);
+            Maven.Module module = t.module != null ? t.module : Maven.rootModule(project);
+            if (module != null) {
+                return Maven.buildRunCommand(project, linuxProjectPath, module, t.mainClass,
+                        Maven.hasSpringBootApplication(readSafe(t.entry)), maxMemoryMb, screenSize);
             }
             return Projects.buildRunCommand(project, linuxProjectPath, t.mainClass, maxMemoryMb,
                     screenSize);

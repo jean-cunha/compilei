@@ -17,9 +17,23 @@ O Compilei é uma IDE para Android. Ele leva um Linux de verdade (Alpine, com pr
 
 ## Capturas de tela
 
-<!-- Coloque aqui as capturas, por exemplo em docs/img/. -->
-
-_Em breve._
+<table>
+  <tr>
+    <td align="center"><img src="docs/img/00-boas-vindas.png" width="260" alt="Tela de boas-vindas com escolha de tema e preparo do Linux"><br>Boas-vindas</td>
+    <td align="center"><img src="docs/img/01-projetos.png" width="260" alt="Lista de projetos"><br>Projetos</td>
+    <td align="center"><img src="docs/img/02-editor.png" width="260" alt="Editor com a árvore de arquivos"><br>Editor e arquivos</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/img/03-spring-boot.png" width="260" alt="Projeto Spring Boot rodando com a página na prévia"><br>Spring Boot com prévia</td>
+    <td align="center"><img src="docs/img/04-terminal.png" width="260" alt="Terminal com Alpine Linux, Python, Java e gcc"><br>Terminal</td>
+    <td align="center"><img src="docs/img/05-janela.png" width="260" alt="Programa Python com tkinter na tela virtual"><br>Janela gráfica (tkinter)</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/img/06-git.png" width="260" alt="Tela do Git com alterações, commit, push e pull"><br>Git</td>
+    <td align="center"><img src="docs/img/07-config.png" width="260" alt="Configurações com escolha de tema"><br>Configurações</td>
+    <td align="center"><img src="docs/img/08-tema-claro.png" width="260" alt="Lista de projetos no tema Claro"><br>Tema Claro</td>
+  </tr>
+</table>
 
 ## Requisitos
 

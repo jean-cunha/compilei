@@ -1,6 +1,6 @@
 # Requisitos
 
-Estado de cada requisito na versão 0.11.0.
+Estado de cada requisito na versão 0.12.0.
 
 **Legenda:** ✅ feito e testado no emulador · 📱 testado também em celular real · ⚠️ feito, não testado a fundo · ❌ não feito
 
@@ -41,7 +41,7 @@ Estado de cada requisito na versão 0.11.0.
 | RNF03 | Android 11 ou mais novo (`minSdk` 30) | Sim |
 | RNF04 | Segredos (token do GitHub, chaves de API dos assistentes) só na pasta privada do app, com permissão só do dono | Sim |
 | RNF05 | Atualizar a lógica sem mexer nas telas: o resto do app só conversa com a interface `LinuxEnvironment` | Sim (decisão 004) |
-| RNF06 | Lógica de projetos, Git, assistentes de IA, banco de dados e tela virtual coberta por testes automáticos | Sim (264 testes) |
+| RNF06 | Lógica de projetos, Git, assistentes de IA, banco de dados e tela virtual coberta por testes automáticos | Sim (285 testes) |
 
 ## Fora do escopo
 
